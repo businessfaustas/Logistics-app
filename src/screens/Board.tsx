@@ -1,16 +1,21 @@
+import { useState } from 'react'
+import { LayoutGrid, Rows3 } from 'lucide-react'
 import { useI18n } from '../lib/i18n'
 import { useNow, useStore } from '../lib/store'
 import { Link } from '../lib/router'
 import { TimeAxis, WaitBar, axisFor } from '../components/WaitBar'
+import { TruckArt, toneOf } from '../components/TruckArt'
 import { CalcTag, Empty, PageHeader, Section } from '../components/ui'
 import { calcFor, clientOf, person, siteOf, stopsOnSite, truckOf } from '../lib/selectors'
 import { MIN, durClock, durHM, hhmm } from '../lib/time'
 import { money } from '../lib/format'
+import type { Calc } from '../lib/types'
 
 export function Board() {
   const { t, tp } = useI18n()
   const { state } = useStore()
   const now = useNow(1000)
+  const [view, setView] = useState<'cards' | 'timeline'>('cards')
   const on = stopsOnSite(state).map((s) => ({ s, c: calcFor(state, s, now) }))
   const rank = (x: (typeof on)[number]) => (x.c.state === 'billable' ? 0 : x.c.state === 'review' ? 1 : x.c.state === 'no_rate' ? 2 : 3)
   on.sort((a, b) => rank(a) - rank(b) || b.c.cents - a.c.cents)
@@ -20,14 +25,61 @@ export function Board() {
   const running = on.filter((x) => x.c.state === 'billable')
   const total = running.reduce((a, x) => a + x.c.cents, 0)
 
+  const charge = (c: Calc, card = false) => {
+    const freeLeft = c.freeEndsAt !== null ? c.freeEndsAt - now : 0
+    if (c.state === 'billable') return (
+      <>
+        <p className="font-cond text-2xl font-semibold text-amber-ink" aria-label={t('board.chargeNow')}>{money(c.cents)}</p>
+        <p className="text-xs text-ink-3">{durHM(c.billableMin)} h · {t('board.nextStep', { time: durClock(Math.max(0, (c.nextStepAt ?? now) - now)) })}</p>
+      </>)
+    if (c.state === 'within_free') return (
+      <><p className="font-cond text-lg font-semibold">{t('board.freeLeft', { time: durClock(freeLeft) })}</p><p className="text-xs text-ink-3">{t('board.freeEnds', { time: hhmm(c.freeEndsAt ?? now) })}</p></>)
+    if (c.state === 'review') return <>{!card && <CalcTag calc={c} />}<p className="text-xs text-ink-3">{t('board.late', { time: durHM(c.lateMin) })}</p></>
+    if (c.state === 'no_rate') return <>{!card && <CalcTag calc={c} />}<p className="mt-0.5 text-xs text-ink-3">{t('board.overFree', { time: durHM(c.billableRawMin) })}</p></>
+    return card ? null : <CalcTag calc={c} />
+  }
+
   return (
     <div>
       <PageHeader title={t('nav.board')}
-        sub={on.length === 0 ? t('board.none') : t('board.summary', { n: on.length, trucks: tp('truck', on.length), m: running.length, amount: money(total) })} />
+        sub={on.length === 0 ? t('board.none') : t('board.summary', { n: on.length, trucks: tp('truck', on.length), m: running.length, amount: money(total) })}
+        actions={
+          <div role="group" aria-label={t('board.view')} className="inline-flex rounded-lg border border-rule-strong bg-paper p-px">
+            <button aria-pressed={view === 'cards'} onClick={() => setView('cards')} className={`flex min-h-[32px] items-center gap-0.5 rounded-sm px-1.5 text-xs font-medium ${view === 'cards' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><LayoutGrid size={14} />{t('board.viewCards')}</button>
+            <button aria-pressed={view === 'timeline'} onClick={() => setView('timeline')} className={`flex min-h-[32px] items-center gap-0.5 rounded-sm px-1.5 text-xs font-medium ${view === 'timeline' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><Rows3 size={14} />{t('board.viewTimeline')}</button>
+          </div>
+        } />
 
-      {on.length === 0 ? <Empty title={t('board.none')} hint={t('board.noneHint')} /> : (
-        <div className="border border-ink-2">
-          <div className="hidden items-end border-b border-ink bg-mist px-2 py-0.5 md:grid md:grid-cols-[240px_1fr_176px] md:gap-2">
+      {on.length === 0 ? <Empty title={t('board.none')} hint={t('board.noneHint')} /> : view === 'cards' ? (
+        <ul className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+          {on.map(({ s, c }) => {
+            const client = clientOf(state, s.clientId), site = siteOf(state, s.siteId)
+            const pct = c.freeMin > 0 && c.clockStart !== null ? Math.max(0, Math.min(1, (now - c.clockStart) / (c.freeMin * MIN))) : 1
+            const over = c.state === 'billable'
+            return (
+              <li key={s.id} className="card p-2">
+                <div className="mb-1 flex items-center justify-between gap-1">
+                  <CalcTag calc={c} />
+                  <span className="text-xs text-ink-3">{t('board.since', { time: hhmm(s.arrived!.at) })}</span>
+                </div>
+                <TruckArt className="mb-1 w-full" pct={over ? 1 : pct} tone={toneOf(c.state)}
+                  label={over ? `+${durHM(c.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
+                <div className="flex items-baseline justify-between gap-1">
+                  <Link to={`/stops/${s.id}`} className="font-cond text-xl font-semibold hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
+                  <span className="truncate text-sm text-ink-3">{person(state, s.driverId)?.name}</span>
+                </div>
+                <p className="truncate text-sm">{site.name}</p>
+                <p className="mb-1.5 truncate text-xs text-ink-3">{client.name}</p>
+                <TimeAxis axis={axis} className="mb-0.5" />
+                <WaitBar calc={c} axis={axis} now={now} size="row" />
+                <div className="mt-1.5 flex items-end justify-between gap-1 border-t border-rule pt-1.5"><div>{charge(c, true)}</div></div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="hidden items-end border-b border-rule bg-mist px-2 py-0.5 md:grid md:grid-cols-[240px_1fr_176px] md:gap-2">
             <span className="font-cond text-xs font-semibold uppercase text-ink-3">{t('board.truck')}</span>
             <div><TimeAxis axis={axis} /></div>
             <span className="text-right font-cond text-xs font-semibold uppercase text-ink-3">{t('board.charge')}</span>
@@ -35,36 +87,20 @@ export function Board() {
           <ul>
             {on.map(({ s, c }) => {
               const client = clientOf(state, s.clientId), site = siteOf(state, s.siteId)
-              const freeLeft = c.freeEndsAt !== null ? c.freeEndsAt - now : 0
               return (
                 <li key={s.id} className="border-b border-rule px-2 py-1.5 last:border-b-0 md:grid md:grid-cols-[240px_1fr_176px] md:items-center md:gap-2">
                   <div className="min-w-0">
                     <Link to={`/stops/${s.id}`} className="font-cond text-md font-semibold underline-offset-2 hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
                     <span className="ml-1 text-xs text-ink-3">{person(state, s.driverId)?.name}</span>
                     <p className="truncate text-sm">{site.name}</p>
-                    <p className="truncate text-xs text-ink-3">{client.name}</p><p className="text-xs text-ink-3">{t('board.since', { time: hhmm(s.arrived!.at) })}</p>
+                    <p className="truncate text-xs text-ink-3">{client.name}</p>
+                    <p className="text-xs text-ink-3">{t('board.since', { time: hhmm(s.arrived!.at) })}</p>
                   </div>
                   <div className="my-1 md:my-0">
                     <div className="md:hidden"><TimeAxis axis={axis} className="mb-0.5" /></div>
-                    <div className="relative"><WaitBar calc={c} axis={axis} now={now} size="row" /></div>
+                    <WaitBar calc={c} axis={axis} now={now} size="row" />
                   </div>
-                  <div className="md:text-right">
-                    {c.state === 'billable' ? (
-                      <>
-                        <p className="font-cond text-2xl font-semibold text-amber-ink" aria-label={t('board.chargeNow')}>{money(c.cents)}</p>
-                        <p className="text-xs text-ink-3">{durHM(c.billableMin)} h · {t('board.nextStep', { time: durClock(Math.max(0, (c.nextStepAt ?? now) - now)) })}</p>
-                      </>
-                    ) : c.state === 'within_free' ? (
-                      <>
-                        <p className="font-cond text-lg font-semibold">{t('board.freeLeft', { time: durClock(freeLeft) })}</p>
-                        <p className="text-xs text-ink-3">{t('board.freeEnds', { time: hhmm(c.freeEndsAt ?? now) })}</p>
-                      </>
-                    ) : c.state === 'review' ? (
-                      <><CalcTag calc={c} /><p className="mt-0.5 text-xs text-ink-3">{t('board.late', { time: durHM(c.lateMin) })}</p></>
-                    ) : c.state === 'no_rate' ? (
-                      <><CalcTag calc={c} /><p className="mt-0.5 text-xs text-ink-3">{t('board.overFree', { time: durHM(c.billableRawMin) })}</p></>
-                    ) : <CalcTag calc={c} />}
-                  </div>
+                  <div className="md:text-right">{charge(c)}</div>
                 </li>
               )
             })}

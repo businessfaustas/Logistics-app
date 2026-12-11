@@ -6,6 +6,7 @@ import { go, Link } from '../lib/router'
 import { axisFor, TimeAxis, WaitBar } from '../components/WaitBar'
 import { CalcTag, ClaimTag, Dialog, EditedTag, ErrorPanel, Field, Pending, Section, StampBox } from '../components/ui'
 import { PhotoGrid, SiteMap, distanceM } from '../components/Evidence'
+import { TruckArt, toneOf } from '../components/TruckArt'
 import { calcFor, claimOfStop, clientOf, person, siteOf, truckOf } from '../lib/selectors'
 import { dateTime, durHM, fromLocalInput, hhmm, toLocalInput, MIN } from '../lib/time'
 import { euro, money } from '../lib/format'
@@ -33,7 +34,7 @@ export function StopDetail({ id }: { id: string }) {
   return (
     <div>
       <Link to="/stops" className="mb-1 inline-flex items-center gap-0.5 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={16} />{t('nav.stops')}</Link>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-ink pb-2">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1>{t(`kind.${stop.kind}` as Key)} · {site.name}</h1>
           <p className="mt-0.5 text-sm text-ink-3">{client.name} · {truck?.plate} · {driver?.name}</p>
@@ -44,7 +45,7 @@ export function StopDetail({ id }: { id: string }) {
       <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0">
           <Section no={1} title={t('stop.timeline')} sub={t('stop.timelineSub')}>
-            <div className="border border-ink-2 p-2">
+            <div className="rounded-md border border-rule p-2">
               <TimeAxis axis={axis} className="mb-0.5" />
               <WaitBar calc={calc} axis={axis} now={now} size="detail" />
               <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-2">
@@ -159,7 +160,18 @@ export function StopDetail({ id }: { id: string }) {
         </div>
 
         <aside className="min-w-0 space-y-2">
-          <div className="grid grid-cols-2 gap-px bg-ink-2">
+          {calc.arrived !== null && (() => {
+            const over = calc.state === 'billable'
+            const pct = calc.freeMin > 0 && calc.clockStart !== null ? Math.max(0, Math.min(1, ((calc.end ?? now) - calc.clockStart) / (calc.freeMin * MIN))) : 1
+            return (
+              <div className="card p-2">
+                <p className="mb-0.5 text-sm text-ink-3">{t('stop.hero')}</p>
+                <TruckArt className="w-full" pct={over ? 1 : pct} tone={toneOf(calc.state)} label={over ? `+${durHM(calc.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
+                <p className="mt-0.5 font-cond text-lg font-semibold">{truck?.plate} <span className="text-sm font-normal text-ink-3">{truck?.model}</span></p>
+              </div>
+            )
+          })()}
+          <div className="card grid grid-cols-2 gap-px overflow-hidden bg-rule">
             <Field no={1} label={t('field.trip')} className="bg-paper">{stop.tripNo}</Field>
             <Field no={2} label={t('field.cmr')} className="bg-paper">{stop.cmrNo}</Field>
             <Field no={3} label={t('field.client')} className="col-span-2 bg-paper">{client.name}<br /><span className="text-xs text-ink-3">{client.address}</span></Field>
@@ -169,7 +181,7 @@ export function StopDetail({ id }: { id: string }) {
           </div>
           <SiteMap site={site} arrived={stop.arrived ?? undefined} left={stop.left ?? undefined} />
 
-          <div className="border border-ink p-2">
+          <div className="card p-2">
             <p className="font-cond text-xs font-semibold uppercase text-ink-3" style={{ letterSpacing: '.04em' }}>{t('stop.chargeLabel')}</p>
             <p className={`font-cond text-3xl font-semibold ${calc.state === 'billable' ? 'text-amber-ink' : 'text-ink'}`}>
               {calc.state === 'billable' || calc.state === 'within_free' || calc.state === 'waived' ? money(calc.cents) : calc.state === 'no_rate' ? t('calc.state.no_rate') : calc.state === 'review' ? t('calc.state.review') : '—'}

@@ -34,7 +34,7 @@ export function Sites() {
         actions={<div role="group" aria-label={t('sites.rankBy')} className="inline-flex border border-ink">
           {(['wait', 'lost', 'value'] as const).map((k) => <button key={k} aria-pressed={by === k} onClick={() => setBy(k)} className={`min-h-[32px] px-1.5 font-cond text-xs font-semibold uppercase ${by === k ? 'bg-ink text-paper' : 'hover:bg-mist'}`}>{t(`sites.by.${k}`)}</button>)}
         </div>} />
-      <div className="overflow-x-auto border-t border-ink">
+      <div className="card overflow-x-auto p-1">
         <table className="ledger min-w-[960px]">
           <thead><tr><th className="w-4">#</th><th>{t('field.site')}</th><th className="num">{t('sites.stops')}</th><th className="num">{t('sites.avgWait')}</th><th className="num">{t('sites.overShare')}</th><th className="num">{t('sites.value')}</th><th className="num">{t('sites.recovered')}</th><th className="num">{t('sites.lost')}</th><th className="num">{t('sites.unpriced')}</th></tr></thead>
           <tbody>

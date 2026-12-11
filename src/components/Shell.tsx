@@ -31,20 +31,20 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
         const on = n.match(path)
         return (
           <Link key={n.to} to={n.to} onClick={() => setOpen(false)} aria-current={on ? 'page' : undefined}
-            className={`flex min-h-[40px] items-center gap-1.5 border-l-2 px-2 text-sm ${on ? 'border-ink bg-mist font-semibold text-ink' : 'border-transparent text-ink-2 hover:bg-mist'}`}>
+            className={`mx-1 flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm ${on ? 'bg-ink font-medium text-paper' : 'text-ink-2 hover:bg-mist'}`}>
             {n.icon}<span>{t(n.key)}</span>
           </Link>
         )
       })}
-      <Link to="/driver" className="mt-2 flex min-h-[40px] items-center gap-1.5 border-l-2 border-transparent px-2 text-sm text-ink-2 hover:bg-mist">
+      <Link to="/driver" className="mx-1 mt-2 flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm text-ink-2 hover:bg-mist">
         <Smartphone size={18} /><span>{t('nav.driverApp')}</span>
       </Link>
     </nav>
   )
 
   return (
-    <div className="shell min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-ink bg-paper px-2 py-1 lg:hidden">
+    <div className="shell min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-rule bg-paper px-2 py-1 lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
           <LangSwitch />
@@ -52,9 +52,9 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
         </div>
       </header>
       {open && <div className="no-print border-b border-ink bg-paper lg:hidden">{nav}<div className="p-2"><Proto /></div></div>}
-      <aside className="no-print sticky top-0 hidden h-screen flex-col justify-between overflow-auto border-r border-ink bg-paper lg:flex">
+      <aside className="no-print sticky top-1 m-1 hidden h-[calc(100vh-16px)] flex-col justify-between overflow-auto rounded-md border border-rule/70 bg-paper shadow-card lg:flex">
         <div>
-          <div className="border-b border-ink px-2 py-2"><Brand /></div>
+          <div className="px-2 py-2"><Brand /></div>
           <div className="py-1">{nav}</div>
         </div>
         <div className="border-t border-rule p-2">
@@ -63,7 +63,7 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
           <Proto />
         </div>
       </aside>
-      <main className="min-w-0 px-2 py-3 sm:px-4 lg:px-5">
+      <main className="min-w-0 px-2 py-3 sm:px-4 lg:px-4">
         {!online && (
           <div role="status" className="mb-2 flex items-center gap-1 border border-ink bg-mist px-2 py-1 text-sm"><WifiOff size={16} />{t('state.offlineBanner')}</div>
         )}
@@ -88,7 +88,7 @@ function Proto() {
   const { state, dispatch, resetDemo, toast } = useStore()
   const now = useNow(15000)
   return (
-    <details className="border border-rule text-xs">
+    <details className="rounded-lg border border-rule text-xs">
       <summary className="flex min-h-[32px] cursor-pointer items-center gap-0.5 px-1 font-cond font-semibold uppercase text-ink-2"><Info size={14} />{t('proto.title')}</summary>
       <div className="space-y-1 border-t border-rule p-1">
         <p className="text-ink-3">{t('proto.note')}</p>

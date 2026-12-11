@@ -46,7 +46,7 @@ export function Stops() {
           <select id="sc" className="input" value={clientId} onChange={(e) => set({ client: e.target.value || null })}><option value="">{t('common.all')}</option>{state.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       </div>
       {list.length === 0 ? <Empty title={t('stops.empty')} action={<button className="btn" onClick={() => setQuery('/stops', {})}>{t('common.clearFilters')}</button>} /> : (
-        <div className="overflow-x-auto border-t border-ink">
+        <div className="card overflow-x-auto p-1">
           <table className="ledger min-w-[960px]">
             <thead><tr>{th('date', t('stops.date'))}{th('truck', t('field.truck'))}{th('client', t('field.client'))}{th('site', t('field.site'))}<th>{t('stops.times')}</th>{th('wait', t('stops.wait'), true)}{th('amount', t('claims.amount'), true)}{th('state', t('stops.calc'))}<th>{t('nav.claims')}</th></tr></thead>
             <tbody>

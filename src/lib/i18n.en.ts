@@ -54,6 +54,9 @@ export const en = {
   'map.alt': 'Schematic map of {site} with recorded positions', 'map.site': 'Site', 'map.arrived': 'Arrived', 'map.left': 'Left',
   'map.note': 'Schematic, not to scale of a street map', 'map.caption': 'Dashed circle: 200 m around the site. Positions are simulated in this prototype.',
 
+  'board.view': 'View', 'board.viewCards': 'Cards', 'board.viewTimeline': 'Timeline', 'board.freeUsed': 'of free time used', 'board.overShort': 'over free time',
+  'ov.stat.waiting': 'Waiting to claim', 'ov.stat.overdue': 'Overdue', 'ov.stat.running': 'Billable now', 'ov.stat.disputed': 'Disputed', 'ov.stat.stops': '{n} stops', 'ov.stat.claims': '{n} claims', 'ov.stat.trucks': '{n} trucks on site',
+  'stop.hero': 'Free time used',
   'board.truck': 'Truck', 'board.charge': 'Charge now', 'board.chargeNow': 'Charge so far',
   'board.none': 'No truck is on site right now.', 'board.noneHint': 'Trucks appear here when the driver taps Arrived.',
   'board.summary': '{n} {trucks} on site. {m} with billable time running, {amount} so far.',

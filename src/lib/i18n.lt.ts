@@ -56,6 +56,9 @@ export const lt: Record<Key, string> = {
   'map.alt': 'Schematinis žemėlapis: {site}, su užfiksuotomis vietomis', 'map.site': 'Sandėlis', 'map.arrived': 'Atvyko', 'map.left': 'Išvyko',
   'map.note': 'Schema, ne gatvių žemėlapis', 'map.caption': 'Brūkšninis apskritimas: 200 m aplink sandėlį. Šiame prototipe vietos imituojamos.',
 
+  'board.view': 'Rodinys', 'board.viewCards': 'Kortelės', 'board.viewTimeline': 'Laiko juostos', 'board.freeUsed': 'nemokamo laiko sunaudota', 'board.overShort': 'virš nemokamo',
+  'ov.stat.waiting': 'Laukia pateikimo', 'ov.stat.overdue': 'Pradelsta', 'ov.stat.running': 'Apmokestinama dabar', 'ov.stat.disputed': 'Ginčijama', 'ov.stat.stops': 'Sustojimų: {n}', 'ov.stat.claims': 'Reikalavimų: {n}', 'ov.stat.trucks': 'Vilkikų objekte: {n}',
+  'stop.hero': 'Sunaudota nemokamo laiko',
   'board.truck': 'Vilkikas', 'board.charge': 'Suma dabar', 'board.chargeNow': 'Suma iki šiol',
   'board.none': 'Šiuo metu nė vienas vilkikas nestovi objekte.', 'board.noneHint': 'Vilkikai atsiranda čia, kai vairuotojas paspaudžia „Atvykau“.',
   'board.summary': 'Objekte vilkikų: {n}. Apmokestinamas laikas eina: {m}, sukaupta {amount}.',

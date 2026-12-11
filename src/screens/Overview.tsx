@@ -2,6 +2,8 @@ import { Link } from '../lib/router'
 import { useI18n } from '../lib/i18n'
 import { useNow, useStore } from '../lib/store'
 import { PageHeader, Section } from '../components/ui'
+import { StatCard } from '../components/StatCard'
+import { AlertTriangle, Clock, Truck, Wallet } from 'lucide-react'
 import { claimCents, isOpen, overdueDays, readyToClaim, rows, unsynced } from '../lib/selectors'
 import { monthKey } from '../lib/time'
 import { money, monthLabel } from '../lib/format'
@@ -60,9 +62,16 @@ export function Overview() {
         {waitingStops === 0 ? t('ov.nothing') : t('ov.sentence', { amount: money(waiting), n: waitingStops, stops: tp('stop', waitingStops), a: ready.length, b: drafts.length })}
       </p>
 
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <StatCard icon={<Wallet size={18} />} label={t('ov.stat.waiting')} value={money(waiting)} sub={t('ov.stat.stops', { n: waitingStops })} to="/claims" />
+        <StatCard icon={<Clock size={18} />} label={t('ov.stat.overdue')} value={money(overdue.reduce((a, x) => a + x.cents, 0))} sub={t('ov.stat.claims', { n: overdue.length })} tone={overdue.length ? 'red' : 'ink'} to="/claims?overdue=1" />
+        <StatCard icon={<Truck size={18} />} label={t('ov.stat.running')} value={money(running.reduce((a, x) => a + x.calc.cents, 0))} sub={t('ov.stat.trucks', { n: running.length })} tone={running.length ? 'amber' : 'ink'} to="/board" />
+        <StatCard icon={<AlertTriangle size={18} />} label={t('ov.stat.disputed')} value={money(disputed.reduce((a, c) => a + claimCents(state, c, now), 0))} sub={t('ov.stat.claims', { n: disputed.length })} tone={disputed.length ? 'red' : 'ink'} to="/claims?status=disputed" />
+      </div>
+
       <Section title={t('ov.today')}>
         {items.length === 0 ? <p className="border border-dashed border-rule-strong p-2 text-sm text-ink-3">{t('ov.allClear')}</p> : (
-          <ul className="border-t border-ink">
+          <ul>
             {items.map((it, i) => (
               <li key={it.key} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-rule py-1">
                 <span className="w-3 font-cond text-xs font-semibold text-ink-3">{i + 1}</span>

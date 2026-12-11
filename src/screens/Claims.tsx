@@ -74,7 +74,7 @@ export function Claims() {
       {list.length === 0 ? (
         <Empty title={t('claims.empty')} hint={t('claims.emptyHint')} action={<button className="btn" onClick={() => setQuery('/claims', {})}>{t('common.clearFilters')}</button>} />
       ) : (
-        <div className="overflow-x-auto border-t border-ink">
+        <div className="card overflow-x-auto p-1">
           <table className="ledger min-w-[920px]">
             <thead><tr>
               <th className="w-5"><input type="checkbox" aria-label={t('common.selectAll')} checked={sel.length > 0 && sel.length === list.length} onChange={(e) => setSel(e.target.checked ? list.map((x) => x.c.id) : [])} /></th>

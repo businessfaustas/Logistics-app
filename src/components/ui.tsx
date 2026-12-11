@@ -27,7 +27,7 @@ export function Dialog({ title, onClose, children, footer, wide }: { title: stri
   }, [onClose])
   return (
     <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className={`pop-in max-h-[92vh] w-full overflow-auto border border-ink bg-paper shadow-pop ${wide ? 'sm:max-w-[720px]' : 'sm:max-w-[520px]'}`}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className={`pop-in max-h-[92vh] w-full overflow-auto rounded-lg border border-rule bg-paper shadow-pop ${wide ? 'sm:max-w-[720px]' : 'sm:max-w-[520px]'}`}>
         <div className="flex items-center justify-between border-b border-ink px-2 py-1.5">
           <h2 id={id}>{title}</h2>
           <button className="flex h-5 w-5 items-center justify-center hover:bg-mist" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
@@ -48,11 +48,11 @@ const claimTone: Record<ClaimStatus, string> = {
 }
 export function ClaimTag({ status }: { status: ClaimStatus }) {
   const { t } = useI18n()
-  return <span className={`inline-block whitespace-nowrap border px-1 font-cond text-xs font-semibold uppercase ${claimTone[status]}`} style={{ letterSpacing: '.04em' }}>{t(`status.${status}` as Key)}</span>
+  return <span className={`inline-block whitespace-nowrap rounded-full border px-1.5 font-cond text-xs font-semibold uppercase ${claimTone[status]}`} style={{ letterSpacing: '.04em' }}>{t(`status.${status}` as Key)}</span>
 }
 export function OverdueTag({ days }: { days: number }) {
   const { t, tp } = useI18n()
-  return <span className="inline-block whitespace-nowrap border border-red bg-red-tint px-1 font-cond text-xs font-semibold text-red">{t('claims.overdueBy', { n: days, days: tp('day', days) })}</span>
+  return <span className="inline-block whitespace-nowrap rounded-full border border-red bg-red-tint px-1.5 font-cond text-xs font-semibold text-red">{t('claims.overdueBy', { n: days, days: tp('day', days) })}</span>
 }
 
 const calcTone: Record<CalcState, string> = {
@@ -65,7 +65,7 @@ const calcTone: Record<CalcState, string> = {
 }
 export function CalcTag({ calc }: { calc: Calc }) {
   const { t } = useI18n()
-  return <span className={`inline-block whitespace-nowrap border px-1 font-cond text-xs font-semibold uppercase ${calcTone[calc.state]}`} style={{ letterSpacing: '.04em' }}>{t(`calc.state.${calc.state}` as Key)}</span>
+  return <span className={`inline-block whitespace-nowrap rounded-full border px-1.5 font-cond text-xs font-semibold uppercase ${calcTone[calc.state]}`} style={{ letterSpacing: '.04em' }}>{t(`calc.state.${calc.state}` as Key)}</span>
 }
 
 export function Pending({ children }: { children?: React.ReactNode }) {
@@ -112,7 +112,7 @@ export function Skeleton({ rows = 6 }: { rows?: number }) {
 
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
   return (
-    <div className="border border-dashed border-rule-strong p-4 text-left">
+    <div className="rounded-md border border-dashed border-rule-strong bg-paper p-4 text-left">
       <p className="font-cond text-md font-semibold">{title}</p>
       {hint && <p className="mt-0.5 max-w-[560px] text-sm text-ink-3">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -135,7 +135,7 @@ export function ErrorPanel({ title, detail, action }: { title: string; detail?: 
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-ink pb-2">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
       <div>
         <h1>{title}</h1>
         {sub && <p className="mt-0.5 text-sm text-ink-3">{sub}</p>}
@@ -147,8 +147,8 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
 
 export function Section({ title, sub, actions, children, no }: { title: string; sub?: string; actions?: React.ReactNode; children: React.ReactNode; no?: number }) {
   return (
-    <section className="mb-4">
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-1 border-b border-rule pb-0.5">
+    <section className="card mb-3 p-3">
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-1">
         <h2 className="flex items-baseline gap-1">{no !== undefined && <span className="font-cond text-xs font-semibold text-ink-3">{no}</span>}{title}</h2>
         <div className="flex items-center gap-1">{sub && <span className="text-xs text-ink-3">{sub}</span>}{actions}</div>
       </div>

@@ -45,7 +45,7 @@ export function ClaimPreview({ id }: { id: string }) {
     <div>
       <div className="no-print">
         <Link to="/claims" className="mb-1 inline-flex items-center gap-0.5 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={16} />{t('nav.claims')}</Link>
-        <div className="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-ink pb-2">
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <div><h1>{claim.no}</h1><p className="mt-0.5 text-sm text-ink-3">{client.name} · {site.name}</p></div>
           <div className="flex items-center gap-1"><ClaimTag status={claim.status} />{overdue > 0 && <OverdueTag days={overdue} />}</div>
         </div>

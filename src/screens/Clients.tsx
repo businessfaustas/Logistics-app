@@ -41,7 +41,7 @@ export function Clients() {
   return (
     <div>
       <PageHeader title={t('nav.clients')} sub={t('clients.sub', { amount: money(totalOwed) })} />
-      <div className="overflow-x-auto border-t border-ink">
+      <div className="card overflow-x-auto p-1">
         <table className="ledger min-w-[880px]">
           <thead><tr><th>{t('field.client')}</th><th>{t('clients.contract')}</th><th className="num">{t('clients.owed')}</th><th className="num">{t('clients.overdue')}</th><th className="num">{t('clients.avgDays')}</th><th className="num">{t('clients.lateShare')}</th><th className="num">{t('clients.disputes')}</th></tr></thead>
           <tbody>
