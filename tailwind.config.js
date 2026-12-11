@@ -16,12 +16,13 @@ export default {
       mist: { DEFAULT: '#F2F4F8', 2: '#E6EAF0' },     // cool light grey surfaces
       rule: { DEFAULT: '#D3D9E1', strong: '#9AA5B5' }, // thin dividers
       ink: { DEFAULT: '#14213D', 2: '#3B475E', 3: '#566176', 4: '#7A8496', hover: '#0D1730' },
+      accent: { DEFAULT: '#4F46E5', hover: '#4338CA', tint: '#EEF0FF', soft: '#C7CBFA' }, // navigation, primary action, now-line
       amber: { DEFAULT: '#C77700', ink: '#8A5200', tint: '#FBF0DC' },  // billable time only
       green: { DEFAULT: '#1F7A4D', tint: '#E3F2EA' },                  // paid only
       red: { DEFAULT: '#B3261E', tint: '#FBE7E5' },                    // overdue / disputed only
     },
     borderRadius: { none: '0', sm: '6px', DEFAULT: '8px', md: '12px', lg: '16px', xl: '20px', full: '9999px' },
-    boxShadow: { none: 'none', DEFAULT: 'none', card: '0 1px 2px rgba(20,33,61,.05), 0 6px 16px -6px rgba(20,33,61,.10)', pop: '0 1px 0 rgba(20,33,61,.12), 0 8px 16px -8px rgba(20,33,61,.28)' },
+    boxShadow: { none: 'none', DEFAULT: 'none', card: '0 1px 2px rgba(20,33,61,.05), 0 6px 16px -6px rgba(20,33,61,.10)', float: '0 2px 4px rgba(20,33,61,.04), 0 24px 48px -16px rgba(20,33,61,.22)', pop: '0 1px 0 rgba(20,33,61,.12), 0 8px 16px -8px rgba(20,33,61,.28)' },
     fontFamily: {
       sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
       cond: ['"IBM Plex Sans Condensed"', '"IBM Plex Sans"', 'system-ui', 'sans-serif'],

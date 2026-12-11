@@ -1,11 +1,13 @@
 import { Link } from '../lib/router'
 import { useI18n } from '../lib/i18n'
 import { useNow, useStore } from '../lib/store'
-import { PageHeader, Section } from '../components/ui'
+import { CalcTag, Section } from '../components/ui'
+import { TruckArt, toneOf } from '../components/TruckArt'
+import { Rise, Stagger } from '../components/motion'
 import { StatCard } from '../components/StatCard'
 import { AlertTriangle, Clock, Truck, Wallet } from 'lucide-react'
-import { claimCents, isOpen, overdueDays, readyToClaim, rows, unsynced } from '../lib/selectors'
-import { monthKey } from '../lib/time'
+import { claimCents, clientOf, isOpen, overdueDays, person, readyToClaim, rows, siteOf, truckOf, unsynced } from '../lib/selectors'
+import { MIN, durHM, hhmm, monthKey } from '../lib/time'
 import { money, monthLabel } from '../lib/format'
 
 export function Overview() {
@@ -26,6 +28,9 @@ export function Overview() {
   const noRate = all.filter((x) => x.calc.state === 'no_rate' && x.stop.arrived)
   const running = all.filter((x) => x.calc.running && x.calc.state === 'billable')
   const pending = unsynced(state)
+  const inYard = all.filter((x) => x.stop.arrived && x.calc.running)
+  const pick = inYard.find((x) => x.calc.state === 'billable') ?? inYard[0]
+  const hero = pick ? { ...pick, over: pick.calc.state === 'billable', pct: pick.calc.freeMin > 0 && pick.calc.clockStart !== null ? Math.max(0, Math.min(1, (now - pick.calc.clockStart) / (pick.calc.freeMin * MIN))) : 1 } : null
   const noRateMin = noRate.reduce((a, x) => a + x.calc.billableRawMin, 0)
 
   type Item = { key: string; text: string; detail?: string; amount?: string; to: string; action: string; run?: () => void }
@@ -57,35 +62,54 @@ export function Overview() {
 
   return (
     <div>
-      <PageHeader title={t('nav.overview')} />
-      <p className="mb-3 max-w-[820px] font-cond text-2xl font-semibold leading-snug">
-        {waitingStops === 0 ? t('ov.nothing') : t('ov.sentence', { amount: money(waiting), n: waitingStops, stops: tp('stop', waitingStops), a: ready.length, b: drafts.length })}
-      </p>
-
-      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <StatCard icon={<Wallet size={18} />} label={t('ov.stat.waiting')} value={money(waiting)} sub={t('ov.stat.stops', { n: waitingStops })} to="/claims" />
-        <StatCard icon={<Clock size={18} />} label={t('ov.stat.overdue')} value={money(overdue.reduce((a, x) => a + x.cents, 0))} sub={t('ov.stat.claims', { n: overdue.length })} tone={overdue.length ? 'red' : 'ink'} to="/claims?overdue=1" />
-        <StatCard icon={<Truck size={18} />} label={t('ov.stat.running')} value={money(running.reduce((a, x) => a + x.calc.cents, 0))} sub={t('ov.stat.trucks', { n: running.length })} tone={running.length ? 'amber' : 'ink'} to="/board" />
-        <StatCard icon={<AlertTriangle size={18} />} label={t('ov.stat.disputed')} value={money(disputed.reduce((a, c) => a + claimCents(state, c, now), 0))} sub={t('ov.stat.claims', { n: disputed.length })} tone={disputed.length ? 'red' : 'ink'} to="/claims?status=disputed" />
-      </div>
-
-      <Section title={t('ov.today')}>
-        {items.length === 0 ? <p className="border border-dashed border-rule-strong p-2 text-sm text-ink-3">{t('ov.allClear')}</p> : (
-          <ul>
-            {items.map((it, i) => (
-              <li key={it.key} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-rule py-1">
-                <span className="w-3 font-cond text-xs font-semibold text-ink-3">{i + 1}</span>
-                <div className="min-w-[200px] flex-1">
-                  <p className={`text-sm font-medium ${it.key === 'od' || it.key === 'di' ? 'text-red' : ''}`}>{it.text}</p>
-                  {it.detail && <p className="text-xs text-ink-3">{it.detail}</p>}
+      <section className="relative mb-3 overflow-hidden rounded-xl border border-rule/60 bg-gradient-to-br from-paper via-paper to-accent-tint shadow-card">
+        <div className="p-3 lg:min-h-[400px] lg:pr-[428px]">
+          <p className="text-sm font-medium text-accent">{t('nav.overview')}</p>
+          <p className="mt-0.5 max-w-[640px] font-cond text-3xl font-semibold leading-tight">
+            {waitingStops === 0 ? t('ov.nothing') : t('ov.sentence', { amount: money(waiting), n: waitingStops, stops: tp('stop', waitingStops), a: ready.length, b: drafts.length })}
+          </p>
+          <div className="mt-3 flex flex-col items-center">
+            {hero ? (
+              <>
+                <TruckArt truckId={hero.stop.truckId} height={230} cols={8} rows={3} pct={hero.over ? 1 : hero.pct} tone={toneOf(hero.calc.state)}
+                  label={hero.over ? `+${durHM(hero.calc.billableRawMin)}` : `${Math.round(hero.pct * 100)}%`} sub={hero.over ? t('board.overShort') : t('board.freeUsed')} />
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
+                  <CalcTag calc={hero.calc} />
+                  <Link to={`/stops/${hero.stop.id}`} className="chip font-semibold text-ink hover:bg-mist">{truckOf(state, hero.stop.truckId)?.plate}</Link>
+                  <span className="chip">{person(state, hero.stop.driverId)?.name}</span>
+                  <span className="chip">{siteOf(state, hero.stop.siteId).name}</span>
+                  <span className="chip">{clientOf(state, hero.stop.clientId).name}</span>
+                  <span className="chip">{t('board.since', { time: hhmm(hero.stop.arrived!.at) })}</span>
                 </div>
-                {it.amount && <span className={`w-[112px] text-right font-cond text-md font-semibold ${it.key === 'run' || it.key === 'ready' || it.key === 'dr' ? '' : ''}`}>{it.amount}</span>}
-                {it.run ? <button className="btn btn-sm" onClick={it.run}>{it.action}</button> : <Link to={it.to} className="btn btn-sm">{it.action}</Link>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+              </>
+            ) : <p className="mt-6 rounded-lg border border-dashed border-rule-strong px-2 py-3 text-sm text-ink-3">{t('board.none')}</p>}
+          </div>
+        </div>
+        <aside aria-label={t('ov.today')} className="glass m-2 flex max-h-[420px] flex-col lg:absolute lg:inset-y-2 lg:right-2 lg:m-0 lg:w-[404px]">
+          <div className="flex items-baseline justify-between px-2.5 pb-1 pt-2"><h2>{t('ov.today')}</h2><span className="rounded-full bg-accent-tint px-1 py-px text-xs font-semibold text-accent">{items.length}</span></div>
+          {items.length === 0 ? <p className="m-2 rounded-lg border border-dashed border-rule-strong p-2 text-sm text-ink-3">{t('ov.allClear')}</p> : (
+            <Stagger as="ul" className="min-h-0 flex-1 divide-y divide-rule/60 overflow-auto px-1.5 pb-1.5">
+              {items.map((it) => (
+                <Rise as="li" key={it.key} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1 py-1.5">
+                  <div className="min-w-[160px] flex-1">
+                    <p className={`text-sm font-medium ${it.key === 'od' || it.key === 'di' ? 'text-red' : ''}`}>{it.text}</p>
+                    {it.detail && <p className="text-xs text-ink-3">{it.detail}</p>}
+                  </div>
+                  {it.amount && <span className="font-cond text-md font-semibold">{it.amount}</span>}
+                  {it.run ? <button className="btn btn-sm" onClick={it.run}>{it.action}</button> : <Link to={it.to} className="btn btn-sm">{it.action}</Link>}
+                </Rise>
+              ))}
+            </Stagger>
+          )}
+        </aside>
+      </section>
+
+      <Stagger className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Rise><StatCard icon={<Wallet size={18} />} label={t('ov.stat.waiting')} cents={waiting} sub={t('ov.stat.stops', { n: waitingStops })} to="/claims" /></Rise>
+        <Rise><StatCard icon={<Clock size={18} />} label={t('ov.stat.overdue')} cents={overdue.reduce((a, x) => a + x.cents, 0)} sub={t('ov.stat.claims', { n: overdue.length })} tone={overdue.length ? 'red' : 'ink'} to="/claims?overdue=1" /></Rise>
+        <Rise><StatCard icon={<Truck size={18} />} label={t('ov.stat.running')} cents={running.reduce((a, x) => a + x.calc.cents, 0)} sub={t('ov.stat.trucks', { n: running.length })} tone={running.length ? 'amber' : 'ink'} to="/board" /></Rise>
+        <Rise><StatCard icon={<AlertTriangle size={18} />} label={t('ov.stat.disputed')} cents={disputed.reduce((a, c) => a + claimCents(state, c, now), 0)} sub={t('ov.stat.claims', { n: disputed.length })} tone={disputed.length ? 'red' : 'ink'} to="/claims?status=disputed" /></Rise>
+      </Stagger>
 
       <Section title={t('ov.months')} sub={t('ov.monthsSub')}>
         {keys.length === 0 ? <p className="text-sm text-ink-3">{t('ov.noClaims')}</p> : (

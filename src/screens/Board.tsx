@@ -5,6 +5,7 @@ import { useNow, useStore } from '../lib/store'
 import { Link } from '../lib/router'
 import { TimeAxis, WaitBar, axisFor } from '../components/WaitBar'
 import { TruckArt, toneOf } from '../components/TruckArt'
+import { Rise, Stagger } from '../components/motion'
 import { CalcTag, Empty, PageHeader, Section } from '../components/ui'
 import { calcFor, clientOf, person, siteOf, stopsOnSite, truckOf } from '../lib/selectors'
 import { MIN, durClock, durHM, hhmm } from '../lib/time'
@@ -44,25 +45,25 @@ export function Board() {
       <PageHeader title={t('nav.board')}
         sub={on.length === 0 ? t('board.none') : t('board.summary', { n: on.length, trucks: tp('truck', on.length), m: running.length, amount: money(total) })}
         actions={
-          <div role="group" aria-label={t('board.view')} className="inline-flex rounded-lg border border-rule-strong bg-paper p-px">
-            <button aria-pressed={view === 'cards'} onClick={() => setView('cards')} className={`flex min-h-[32px] items-center gap-0.5 rounded-sm px-1.5 text-xs font-medium ${view === 'cards' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><LayoutGrid size={14} />{t('board.viewCards')}</button>
-            <button aria-pressed={view === 'timeline'} onClick={() => setView('timeline')} className={`flex min-h-[32px] items-center gap-0.5 rounded-sm px-1.5 text-xs font-medium ${view === 'timeline' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><Rows3 size={14} />{t('board.viewTimeline')}</button>
+          <div role="group" aria-label={t('board.view')} className="inline-flex rounded-full border border-rule-strong bg-paper p-px">
+            <button aria-pressed={view === 'cards'} onClick={() => setView('cards')} className={`flex min-h-[32px] items-center gap-0.5 rounded-full px-1.5 text-xs font-medium ${view === 'cards' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><LayoutGrid size={14} />{t('board.viewCards')}</button>
+            <button aria-pressed={view === 'timeline'} onClick={() => setView('timeline')} className={`flex min-h-[32px] items-center gap-0.5 rounded-full px-1.5 text-xs font-medium ${view === 'timeline' ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-mist'}`}><Rows3 size={14} />{t('board.viewTimeline')}</button>
           </div>
         } />
 
       {on.length === 0 ? <Empty title={t('board.none')} hint={t('board.noneHint')} /> : view === 'cards' ? (
-        <ul className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+        <Stagger as="ul" className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {on.map(({ s, c }) => {
             const client = clientOf(state, s.clientId), site = siteOf(state, s.siteId)
             const pct = c.freeMin > 0 && c.clockStart !== null ? Math.max(0, Math.min(1, (now - c.clockStart) / (c.freeMin * MIN))) : 1
             const over = c.state === 'billable'
             return (
-              <li key={s.id} className="card p-2">
+              <Rise as="li" key={s.id} layout className="card p-2">
                 <div className="mb-1 flex items-center justify-between gap-1">
                   <CalcTag calc={c} />
                   <span className="text-xs text-ink-3">{t('board.since', { time: hhmm(s.arrived!.at) })}</span>
                 </div>
-                <TruckArt truckId={s.truckId} className="mb-1" pct={over ? 1 : pct} tone={toneOf(c.state)}
+                <TruckArt truckId={s.truckId} className="mb-1" height={150} cols={6} rows={2} pct={over ? 1 : pct} tone={toneOf(c.state)}
                   label={over ? `+${durHM(c.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
                 <div className="flex items-baseline justify-between gap-1">
                   <Link to={`/stops/${s.id}`} className="font-cond text-xl font-semibold hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
@@ -73,10 +74,10 @@ export function Board() {
                 <TimeAxis axis={axis} className="mb-0.5" />
                 <WaitBar calc={c} axis={axis} now={now} size="row" />
                 <div className="mt-1.5 flex items-end justify-between gap-1 border-t border-rule pt-1.5"><div>{charge(c, true)}</div></div>
-              </li>
+              </Rise>
             )
           })}
-        </ul>
+        </Stagger>
       ) : (
         <div className="card overflow-hidden">
           <div className="hidden items-end border-b border-rule bg-mist px-2 py-0.5 md:grid md:grid-cols-[240px_1fr_176px] md:gap-2">
@@ -84,11 +85,11 @@ export function Board() {
             <div><TimeAxis axis={axis} /></div>
             <span className="text-right font-cond text-xs font-semibold uppercase text-ink-3">{t('board.charge')}</span>
           </div>
-          <ul>
+          <Stagger as="ul">
             {on.map(({ s, c }) => {
               const client = clientOf(state, s.clientId), site = siteOf(state, s.siteId)
               return (
-                <li key={s.id} className="border-b border-rule px-2 py-1.5 last:border-b-0 md:grid md:grid-cols-[240px_1fr_176px] md:items-center md:gap-2">
+                <Rise as="li" key={s.id} layout className="border-b border-rule px-2 py-1.5 last:border-b-0 md:grid md:grid-cols-[240px_1fr_176px] md:items-center md:gap-2">
                   <div className="min-w-0">
                     <Link to={`/stops/${s.id}`} className="font-cond text-md font-semibold underline-offset-2 hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
                     <span className="ml-1 text-xs text-ink-3">{person(state, s.driverId)?.name}</span>
@@ -98,13 +99,13 @@ export function Board() {
                   </div>
                   <div className="my-1 md:my-0">
                     <div className="md:hidden"><TimeAxis axis={axis} className="mb-0.5" /></div>
-                    <WaitBar calc={c} axis={axis} now={now} size="row" />
+                    <WaitBar calc={c} axis={axis} now={now} size="row" nowLine />
                   </div>
                   <div className="md:text-right">{charge(c)}</div>
-                </li>
+                </Rise>
               )
             })}
-          </ul>
+          </Stagger>
         </div>
       )}
       <p className="mb-3 mt-1 text-xs text-ink-3">{t('board.legend')}</p>

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { EASE } from './motion'
 import { Home, GanttChartSquare, Rows3, FileText, Building2, MapPin, Settings as Cog, Smartphone, Menu, X, WifiOff, Info } from 'lucide-react'
 import { Link } from '../lib/router'
 import { useI18n, type Key } from '../lib/i18n'
@@ -25,49 +27,52 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
   const [open, setOpen] = useState(false)
   const user = person(state, state.currentUser)
 
-  const nav = (
-    <nav aria-label={t('nav.main')} className="flex flex-col">
-      {NAV.map((n) => {
-        const on = n.match(path)
-        return (
-          <Link key={n.to} to={n.to} onClick={() => setOpen(false)} aria-current={on ? 'page' : undefined}
-            className={`mx-1 flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm ${on ? 'bg-ink font-medium text-paper' : 'text-ink-2 hover:bg-mist'}`}>
-            {n.icon}<span>{t(n.key)}</span>
-          </Link>
-        )
-      })}
-      <Link to="/driver" className="mx-1 mt-2 flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm text-ink-2 hover:bg-mist">
-        <Smartphone size={18} /><span>{t('nav.driverApp')}</span>
+  const link = (n: (typeof NAV)[number]) => {
+    const on = n.match(path)
+    return (
+      <Link key={n.to} to={n.to} onClick={() => setOpen(false)} aria-current={on ? 'page' : undefined}
+        className={`relative flex min-h-[40px] items-center gap-1 rounded-full px-2 text-sm font-medium transition-colors ${on ? 'text-paper' : 'text-ink-2 hover:bg-mist'}`}>
+        {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ duration: 0.2, ease: EASE }} />}
+        <span className="relative flex items-center gap-1">{n.icon}<span>{t(n.key)}</span></span>
       </Link>
-    </nav>
-  )
+    )
+  }
 
   return (
-    <div className="shell min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-rule bg-paper px-2 py-1 lg:hidden">
-        <Brand />
-        <div className="flex items-center gap-1">
-          <LangSwitch />
-          <button className="flex h-5 w-5 items-center justify-center border border-ink" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button>
+    <div className="shell min-h-screen">
+      <header className="no-print sticky top-0 z-30 px-2 pt-2 sm:px-4">
+        <div className="glass mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-2 py-1">
+          <Brand />
+          <nav aria-label={t('nav.main')} className="hidden items-center gap-0.5 xl:flex">{NAV.map(link)}</nav>
+          <div className="flex items-center gap-1">
+            <Link to="/driver" className="btn btn-sm hidden sm:inline-flex"><Smartphone size={14} />{t('nav.driverApp')}</Link>
+            <div className="hidden md:block"><LangSwitch /></div>
+            <span className="hidden h-5 w-5 items-center justify-center rounded-full bg-accent-tint font-cond text-xs font-semibold text-accent xl:flex" title={`${user?.name} · ${state.company.name}`}>{(user?.name ?? '?').split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
+            <button className="flex h-5 w-5 items-center justify-center rounded-full border border-rule-strong bg-paper xl:hidden" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button>
+          </div>
         </div>
+        <AnimatePresence>
+          {open && (
+            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              className="glass mx-auto mt-1 max-w-[1600px] p-1 xl:hidden">
+              <nav aria-label={t('nav.main')} className="flex flex-col">{NAV.map(link)}
+                <Link to="/driver" onClick={() => setOpen(false)} className="flex min-h-[40px] items-center gap-1 rounded-full px-2 text-sm font-medium text-ink-2 hover:bg-mist"><Smartphone size={18} />{t('nav.driverApp')}</Link>
+              </nav>
+              <div className="space-y-1 p-1 md:hidden"><LangSwitch /></div>
+              <div className="p-1"><Proto /></div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
-      {open && <div className="no-print border-b border-ink bg-paper lg:hidden">{nav}<div className="p-2"><Proto /></div></div>}
-      <aside className="no-print sticky top-1 m-1 hidden h-[calc(100vh-16px)] flex-col justify-between overflow-auto rounded-md border border-rule/70 bg-paper shadow-card lg:flex">
-        <div>
-          <div className="px-2 py-2"><Brand /></div>
-          <div className="py-1">{nav}</div>
-        </div>
-        <div className="border-t border-rule p-2">
-          <div className="mb-1.5"><LangSwitch /></div>
-          <p className="mb-1.5 text-xs text-ink-3">{user?.name}<br /><span className="text-ink-4">{t(`role.${user?.role ?? 'dispatcher'}` as Key)} · {state.company.name}</span></p>
-          <Proto />
-        </div>
-      </aside>
-      <main className="min-w-0 px-2 py-3 sm:px-4 lg:px-4">
+      <main className="mx-auto min-w-0 max-w-[1600px] px-2 pb-6 pt-3 sm:px-4">
         {!online && (
-          <div role="status" className="mb-2 flex items-center gap-1 border border-ink bg-mist px-2 py-1 text-sm"><WifiOff size={16} />{t('state.offlineBanner')}</div>
+          <div role="status" className="mb-2 flex items-center gap-1 rounded-lg border border-ink bg-mist px-2 py-1 text-sm"><WifiOff size={16} />{t('state.offlineBanner')}</div>
         )}
         {children}
+        <footer className="no-print mt-4 hidden items-center justify-between gap-2 border-t border-rule/60 pt-2 text-xs text-ink-3 lg:flex">
+          <span>{user?.name} · {t(`role.${user?.role ?? 'dispatcher'}` as Key)} · {state.company.name}</span>
+          <div className="w-[320px]"><Proto /></div>
+        </footer>
       </main>
       <Toasts items={toasts} />
     </div>
@@ -77,7 +82,7 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-1" aria-label="Prastova">
-      <span className="flex h-3 w-3 items-center justify-center bg-ink" aria-hidden><span className="mr-px h-1 w-1 bg-paper" /><span className="h-1 w-1 bg-amber" /></span>
+      <span className="flex h-4 w-4 items-center justify-center gap-px rounded-full bg-ink" aria-hidden><span className="h-1 w-1 rounded-full bg-paper" /><span className="h-1 w-1 rounded-full bg-amber" /></span>
       <span className="font-cond text-xl font-semibold tracking-tight">Prastova</span>
     </Link>
   )
@@ -88,7 +93,7 @@ function Proto() {
   const { state, dispatch, resetDemo, toast } = useStore()
   const now = useNow(15000)
   return (
-    <details className="rounded-lg border border-rule text-xs">
+    <details className="rounded-lg border border-rule bg-paper/60 text-xs">
       <summary className="flex min-h-[32px] cursor-pointer items-center gap-0.5 px-1 font-cond font-semibold uppercase text-ink-2"><Info size={14} />{t('proto.title')}</summary>
       <div className="space-y-1 border-t border-rule p-1">
         <p className="text-ink-3">{t('proto.note')}</p>

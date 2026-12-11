@@ -59,9 +59,10 @@ interface Props {
   size?: 'row' | 'detail' | 'doc'
   grid?: boolean
   labels?: boolean
+  nowLine?: boolean
 }
 
-export function WaitBar({ calc, axis, now, size = 'row', grid = true, labels = size !== 'row' }: Props) {
+export function WaitBar({ calc, axis, now, size = 'row', grid = true, labels = size !== 'row', nowLine = false }: Props) {
   const { t } = useI18n()
   const h = size === 'row' ? 'h-3' : 'h-4'
   const a = calc.arrived
@@ -101,13 +102,14 @@ export function WaitBar({ calc, axis, now, size = 'row', grid = true, labels = s
         {grid && <GridLines axis={axis} />}
         {a < calc.slot && <span className="absolute inset-y-0.5 border border-dashed border-ink-3" style={seg(a, calc.slot)} title={t('bar.early')} />}
         {a > calc.slot && <span className="absolute top-1/2 border-t-2 border-dotted border-ink-3" style={seg(calc.slot, a)} title={t('bar.late')} />}
-        <span className="absolute inset-y-0 bg-rule-strong" style={seg(calc.clockStart, Math.min(end, freeEnd))} title={t('bar.free')} />
-        {end > freeEnd && overTone && <span className={`absolute inset-y-0 ${overTone}`} style={seg(billStart, billEnd)} title={t('bar.over')} />}
+        <span className="absolute inset-y-0 rounded-sm bg-rule-strong" style={seg(calc.clockStart, Math.min(end, freeEnd))} title={t('bar.free')} />
+        {end > freeEnd && overTone && <span className={`absolute inset-y-0 rounded-sm ${overTone}`} style={seg(billStart, billEnd)} title={t('bar.over')} />}
         {roundedEnd > end && <span className="absolute inset-y-0 border border-dashed border-amber bg-amber-tint" style={seg(end, roundedEnd)} title={t('bar.rounded')} />}
         <Marker at={pct(calc.slot, axis)} tone="slot" tall={size !== 'row'} />
         {calc.freeMin > 0 && freeEnd < axis.end && <Marker at={pct(freeEnd, axis)} tone="free" />}
         <Marker at={pct(calc.running ? now : end, axis)} tone={calc.running ? 'now' : 'end'} />
         <Marker at={pct(a, axis)} tone="start" />
+        {nowLine && <span aria-hidden className="pointer-events-none absolute -inset-y-1.5 z-10 w-0.5 rounded-full bg-accent" style={{ left: `${pct(now, axis)}%` }}><span className="absolute -top-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent" /></span>}
       </div>
       {labels && (
         <div className="relative mt-0.5 h-2 font-cond text-2xs text-ink-2" aria-hidden>

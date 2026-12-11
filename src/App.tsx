@@ -2,6 +2,8 @@ import { Component, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './lib/store'
 import { useHash } from './lib/router'
 import { Shell } from './components/Shell'
+import { AnimatePresence } from 'framer-motion'
+import { MotionRoot, Page } from './components/motion'
 import { ErrorPanel, Skeleton } from './components/ui'
 import { useI18n } from './lib/i18n'
 import { Overview } from './screens/Overview'
@@ -53,11 +55,11 @@ function Routes() {
     <Shell path={path}>
       {loadError && <div className="mb-2"><ErrorPanel title={t('state.loadError')} detail={loadError} action={<button className="btn" onClick={resetDemo}>{t('proto.reset')}</button>} /></div>}
       {storageFull && <div className="mb-2"><ErrorPanel title={t('state.storageFull')} /></div>}
-      {body}
+      <AnimatePresence mode="wait" initial={false}><Page key={seg.slice(0, 2).join('/')}>{body}</Page></AnimatePresence>
     </Shell>
   )
 }
 
 export function App() {
-  return <Boundary><StoreProvider><Routes /></StoreProvider></Boundary>
+  return <Boundary><StoreProvider><MotionRoot><Routes /></MotionRoot></StoreProvider></Boundary>
 }

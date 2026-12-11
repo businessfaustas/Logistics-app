@@ -17,6 +17,8 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-mist font-sans text-base text-ink antialiased;
+    background-image: radial-gradient(900px 420px at 85% -80px, #E4E6FF 0%, transparent 70%), radial-gradient(700px 360px at -5% 0%, #EAF1FB 0%, transparent 70%);
+    background-attachment: fixed;
     font-feature-settings: 'tnum' 1, 'lnum' 1;
     font-variant-numeric: tabular-nums lining-nums;
   }
@@ -26,9 +28,9 @@
   h3 { @apply text-md font-semibold; }
   button { @apply cursor-pointer; }
   button:disabled { @apply cursor-not-allowed; }
-  :focus-visible { outline: 2px solid #14213D; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
   input, select, textarea { font: inherit; }
-  ::selection { background: #14213D; color: #fff; }
+  ::selection { background: #4F46E5; color: #fff; }
   table { border-collapse: collapse; }
 }
 
@@ -42,7 +44,8 @@
   .ledger td { @apply border-b border-rule px-1 py-1 align-middle; }
   .ledger tbody tr:hover td { @apply bg-mist; }
   .ledger tbody tr:last-child td { border-bottom: 0; }
-  .card { @apply rounded-md border border-rule/70 bg-paper shadow-card; }
+  .card { @apply rounded-lg border border-rule/60 bg-paper shadow-card; }
+  .glass { @apply rounded-lg border border-paper/70 bg-paper/75 shadow-float; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
   .chip { @apply inline-flex items-center gap-0.5 rounded-full border border-rule bg-paper px-1 py-px text-xs font-medium text-ink-2; }
   .ledger .num { @apply text-right; }
   .ledger th.num { @apply text-right; }
@@ -53,13 +56,14 @@
   .cmr-field > .lbl { @apply mb-0.5 block pl-3 font-cond text-2xs uppercase text-ink-3; letter-spacing: .04em; }
 
   .btn {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-rule-strong bg-paper px-2 text-sm font-medium text-ink;
-    transition: background-color 150ms, color 150ms;
+    @apply inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full border border-rule-strong bg-paper px-2 text-sm font-medium text-ink;
+    transition: background-color 150ms, color 150ms, transform 120ms;
   }
   .btn:hover:not(:disabled) { @apply bg-mist; }
+  .btn:active:not(:disabled) { transform: scale(.98); }
   .btn:disabled { @apply border-rule text-ink-4; }
-  .btn-primary { @apply border-ink bg-ink text-paper; }
-  .btn-primary:hover:not(:disabled) { @apply bg-ink-hover; }
+  .btn-primary { @apply border-accent bg-accent text-paper; }
+  .btn-primary:hover:not(:disabled) { @apply border-accent-hover bg-accent-hover; }
   .btn-primary:disabled { @apply border-rule bg-mist-2 text-ink-4; }
   .btn-sm { @apply min-h-[32px] px-1.5 text-xs; }
   .btn-danger { @apply border-red text-red; }
