@@ -1,4 +1,4 @@
-/** Prastova design tokens. Colours, radii, shadows and spacing REPLACE Tailwind defaults (no `extend`). */
+/** Logisto design tokens. Colours, radii, shadows and spacing REPLACE Tailwind defaults (no `extend`). */
 const px = (n) => `${n}px`
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],

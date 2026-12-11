@@ -78,7 +78,7 @@ export function Driver() {
         <header className="sticky top-0 z-20 border-b-2 border-ink bg-paper">
           <div className="flex items-center justify-between gap-1 px-2 py-1">
             <div className="min-w-0">
-              <p className="font-cond text-xl font-semibold leading-none">Prastova</p>
+              <p className="font-cond text-xl font-semibold leading-none">Logisto</p>
               <p className="truncate text-sm text-ink-2">{driver.name} · {truckOf(state, driver.truckId ?? '')?.plate}</p>
             </div>
             <LangSwitch big />

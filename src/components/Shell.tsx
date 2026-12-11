@@ -81,9 +81,9 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
 
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-1" aria-label="Prastova">
+    <Link to="/" className="flex items-center gap-1" aria-label="Logisto">
       <span className="flex h-4 w-4 items-center justify-center gap-px rounded-full bg-ink" aria-hidden><span className="h-1 w-1 rounded-full bg-paper" /><span className="h-1 w-1 rounded-full bg-amber" /></span>
-      <span className="font-cond text-xl font-semibold tracking-tight">Prastova</span>
+      <span className="font-cond text-xl font-semibold tracking-tight">Logisto</span>
     </Link>
   )
 }

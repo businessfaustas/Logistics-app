@@ -24,7 +24,7 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
     if (!this.state.err) return this.props.children
     return (
       <div className="mx-auto max-w-[640px] p-4">
-        <ErrorPanel title="Prastova could not draw this screen" detail={this.state.err.message}
+        <ErrorPanel title="Logisto could not draw this screen" detail={this.state.err.message}
           action={<div className="flex gap-1"><button className="btn" onClick={() => this.setState({ err: null })}>Try again</button>
             <button className="btn btn-danger" onClick={() => { localStorage.clear(); location.reload() }}>Reset demo data</button></div>} />
       </div>

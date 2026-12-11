@@ -1,4 +1,4 @@
-# Prastova (working name)
+# Logisto (working name)
 
 Prototype for small EU road carriers: record arrival and departure at loading sites with proof, apply each client's contract rules, build a waiting-time claim, track it until paid.
 
