@@ -1,0 +1,98 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-ext-600.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-paper font-sans text-base text-ink antialiased;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  h1, h2, h3, h4, .cond { @apply font-cond; }
+  h1 { @apply text-2xl font-semibold; }
+  h2 { @apply text-lg font-semibold; }
+  h3 { @apply text-md font-semibold; }
+  button { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed; }
+  :focus-visible { outline: 2px solid #14213D; outline-offset: 2px; }
+  input, select, textarea { font: inherit; }
+  ::selection { background: #14213D; color: #fff; }
+  table { border-collapse: collapse; }
+}
+
+@layer components {
+  /* Ledger table: ruled rows, condensed headings, no zebra. */
+  .ledger { @apply w-full text-sm; }
+  .ledger th {
+    @apply border-b border-ink bg-paper px-1 py-1 text-left font-cond text-xs font-semibold uppercase tracking-wider text-ink-3;
+    letter-spacing: .04em; white-space: nowrap;
+  }
+  .ledger td { @apply border-b border-rule px-1 py-1 align-middle; }
+  .ledger tbody tr:hover td { @apply bg-mist; }
+  .ledger .num { @apply text-right; }
+  .ledger th.num { @apply text-right; }
+
+  /* CMR-style numbered field: ruled box, number tag in the corner. */
+  .cmr-field { @apply relative border border-ink-2 px-1.5 pb-1 pt-2.5; }
+  .cmr-field > .no { @apply absolute left-0 top-0 flex h-2 min-w-[20px] items-center justify-center border-b border-r border-ink-2 bg-mist px-0.5 font-cond text-2xs font-semibold text-ink-2; }
+  .cmr-field > .lbl { @apply mb-0.5 block pl-3 font-cond text-2xs uppercase text-ink-3; letter-spacing: .04em; }
+
+  .btn {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-1 rounded border border-ink bg-paper px-2 text-sm font-medium text-ink;
+    transition: background-color 150ms, color 150ms;
+  }
+  .btn:hover:not(:disabled) { @apply bg-mist; }
+  .btn:disabled { @apply border-rule text-ink-4; }
+  .btn-primary { @apply bg-ink text-paper; }
+  .btn-primary:hover:not(:disabled) { @apply bg-ink-hover; }
+  .btn-primary:disabled { @apply border-rule bg-mist-2 text-ink-4; }
+  .btn-sm { @apply min-h-[32px] px-1.5 text-xs; }
+  .btn-danger { @apply border-red text-red; }
+  .btn-danger:hover:not(:disabled) { @apply bg-red-tint; }
+
+  .input {
+    @apply min-h-[40px] w-full rounded border border-ink-3 bg-paper px-1.5 text-sm text-ink placeholder:text-ink-4;
+  }
+  textarea.input { @apply py-1; }
+  .label { @apply mb-0.5 block font-cond text-xs font-semibold uppercase text-ink-3; letter-spacing: .04em; }
+
+  .stamp {
+    @apply inline-flex flex-col border-2 border-double border-ink px-1 py-0.5 font-cond text-ink;
+    line-height: 1.15;
+  }
+  .stamp-edited { @apply border-amber-ink text-amber-ink; }
+}
+
+/* State changes only, under 200 ms. */
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in 150ms ease-out; }
+@keyframes tick { from { background-color: #FBF0DC; } to { background-color: transparent; } }
+.tick { animation: tick 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .pop-in, .tick { animation: none; } * { transition: none !important; } }
+
+/* A4 document: sheet on screen, plain paper in print. */
+.a4 { width: 794px; min-height: 1123px; }
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .a4 { width: 210mm !important; min-height: 297mm; margin: 0 !important; border: 0 !important; }
+  .print-root { padding: 0 !important; margin: 0 !important; display: block !important; }
+  .shell { display: block !important; }
+  .fit-wrap { height: auto !important; }
+  .fit-inner { transform: none !important; width: auto !important; }
+  main { padding: 0 !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
