@@ -62,7 +62,7 @@ export function Board() {
                   <CalcTag calc={c} />
                   <span className="text-xs text-ink-3">{t('board.since', { time: hhmm(s.arrived!.at) })}</span>
                 </div>
-                <TruckArt className="mb-1 w-full" pct={over ? 1 : pct} tone={toneOf(c.state)}
+                <TruckArt truckId={s.truckId} className="mb-1" pct={over ? 1 : pct} tone={toneOf(c.state)}
                   label={over ? `+${durHM(c.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
                 <div className="flex items-baseline justify-between gap-1">
                   <Link to={`/stops/${s.id}`} className="font-cond text-xl font-semibold hover:underline">{truckOf(state, s.truckId)?.plate}</Link>

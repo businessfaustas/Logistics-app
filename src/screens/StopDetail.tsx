@@ -166,7 +166,7 @@ export function StopDetail({ id }: { id: string }) {
             return (
               <div className="card p-2">
                 <p className="mb-0.5 text-sm text-ink-3">{t('stop.hero')}</p>
-                <TruckArt className="w-full" pct={over ? 1 : pct} tone={toneOf(calc.state)} label={over ? `+${durHM(calc.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
+                <TruckArt truckId={stop.truckId} className="" pct={over ? 1 : pct} tone={toneOf(calc.state)} label={over ? `+${durHM(calc.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
                 <p className="mt-0.5 font-cond text-lg font-semibold">{truck?.plate} <span className="text-sm font-normal text-ink-3">{truck?.model}</span></p>
               </div>
             )
