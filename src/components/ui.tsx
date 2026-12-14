@@ -169,12 +169,12 @@ export function Toasts({ items }: { items: { id: number; msg: string }[] }) {
 export function SheetImage({ cmrNo, kind, className = '' }: { cmrNo: string; kind: Photo['kind']; className?: string }) {
   const { t } = useI18n()
   return (
-    <svg viewBox="0 0 120 160" className={className} role="img" aria-label={`${kind === 'cmr' ? 'CMR' : t('photo.cargo')} ${cmrNo}`}>
+    <svg viewBox="0 0 120 160" className={className} role="img" aria-label={`${kind === 'cmr' ? 'CMR' : kind === 'doc' ? t('photo.doc') : t('photo.cargo')} ${cmrNo}`}>
       <rect width="120" height="160" fill="#F3F5F8" />
       <rect x="6" y="6" width="108" height="148" fill="#fff" stroke="#14213D" strokeWidth="1" />
-      {kind === 'cmr' ? (
+      {kind === 'cmr' || kind === 'doc' ? (
         <>
-          <text x="10" y="17" fontSize="7" fontWeight="600" fill="#14213D">CMR</text>
+          <text x="10" y="17" fontSize="7" fontWeight="600" fill="#14213D">{kind === 'doc' ? 'DOC' : 'CMR'}</text>
           <text x="36" y="17" fontSize="5" fill="#3B475E">{cmrNo}</text>
           {[0, 1, 2, 3].map((i) => (
             <g key={i}>
@@ -203,7 +203,7 @@ export function SheetImage({ cmrNo, kind, className = '' }: { cmrNo: string; kin
 }
 
 export function PhotoThumb({ photo, cmrNo, size = 'md' }: { photo: Photo; cmrNo: string; size?: 'md' | 'lg' }) {
-  const w = size === 'lg' ? 'w-24' : 'w-14'
+  const w = size === 'lg' ? 'w-[112px]' : 'w-[56px]'
   return photo.dataUrl
     ? <img src={photo.dataUrl} alt={photo.kind} className={`${w} border border-ink-3 object-cover`} style={{ aspectRatio: '3/4' }} />
     : <SheetImage cmrNo={cmrNo} kind={photo.kind} className={`${w} border border-ink-3`} />

@@ -7,6 +7,8 @@ import { claimCents, daysToPay, isOpen, overdueDays, rows } from '../lib/selecto
 import { durHM } from '../lib/time'
 import { euro, money } from '../lib/format'
 import type { Rules } from '../lib/types'
+import { RULE_PRESETS } from '../lib/presets'
+import type { Key } from '../lib/i18n'
 
 export function Clients() {
   const { t, tp } = useI18n()
@@ -63,6 +65,14 @@ export function Clients() {
       <p className="mt-1 text-xs text-ink-3">{t('clients.note')}</p>
 
       <Section title={`${t('clients.rules')}: ${cur.c.name}`} sub={t('clients.rulesSub')}>
+        <div className="mb-2 flex flex-wrap items-end gap-1.5">
+          <div className="w-full sm:w-40"><label className="label" htmlFor="preset">{t('terms.preset')}</label>
+            <select id="preset" className="input" value="" onChange={(e) => { const p = RULE_PRESETS.find((x) => x.id === e.target.value); if (!p) return; setDraft(p.rules); setRateText(p.rules.ratePerHour === null ? '' : String(p.rules.ratePerHour)); setCapText(p.rules.dailyCap === null ? '' : String(p.rules.dailyCap)) }}>
+              <option value="">{t('terms.presetPick')}</option>{RULE_PRESETS.map((p) => <option key={p.id} value={p.id}>{t(`preset.${p.id}` as Key)}</option>)}</select></div>
+          <div className="min-w-[240px] flex-1"><label className="label" htmlFor="cref">{t('terms.contractRef')}</label>
+            <input id="cref" className="input" defaultValue={cur.c.contractRef ?? ''} key={cur.c.id} placeholder={t('terms.contractRefHint')} onBlur={(e) => dispatch({ t: 'client_patch', id: cur.c.id, patch: { contractRef: e.target.value.trim() || undefined } })} /></div>
+        </div>
+        <p className="mb-1.5 text-xs text-ink-3">{t('terms.legal')}</p>
         <div className="grid gap-x-3 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
           <Num id="r1" label={t('clients.freeMin')} value={draft.freeMin} onChange={(v) => num('freeMin', v)} unit="min" hint={durHM(draft.freeMin) + ' h'} />
           <div><label className="label" htmlFor="r2">{t('clients.rate')}</label><div className="flex items-center gap-1"><input id="r2" className="input" inputMode="decimal" value={rateText} placeholder={t('calc.noRate')} onChange={(e) => setRateText(e.target.value)} /><span className="text-sm text-ink-3">€/h</span></div><p className="mt-0.5 text-xs text-ink-3">{t('clients.rateHint')}</p></div>

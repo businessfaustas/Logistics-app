@@ -3,13 +3,10 @@ import { Camera } from 'lucide-react'
 import { useI18n } from '../lib/i18n'
 import { PhotoThumb, Pending, SheetImage, Dialog } from './ui'
 import { dateTime } from '../lib/time'
+import { distanceM } from '../lib/geo'
 import type { Person, Stop } from '../lib/types'
 
-export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const dy = (a.lat - b.lat) * 111320
-  const dx = (a.lng - b.lng) * 111320 * Math.cos((b.lat * Math.PI) / 180)
-  return { dx, dy, d: Math.round(Math.hypot(dx, dy)) }
-}
+export { distanceM }
 
 /** Schematic site map: no tiles are loaded, so nothing leaves the device. */
 export function SiteMap({ site, arrived, left }: { site: { lat: number; lng: number; name: string }; arrived?: { lat?: number; lng?: number }; left?: { lat?: number; lng?: number } }) {
@@ -50,17 +47,17 @@ export function PhotoGrid({ stop, people }: { stop: Stop; people: Person[] }) {
       <ul className="flex flex-wrap gap-2">
         {stop.photos.map((p) => (
           <li key={p.id} className="w-[132px]">
-            <button className="block border border-transparent text-left hover:border-ink" onClick={() => setOpen(p.id)} aria-label={`${t(p.kind === 'cmr' ? 'photo.cmr' : 'photo.cargo')} ${dateTime(p.takenAt)}`}>
+            <button className="block border border-transparent text-left hover:border-ink" onClick={() => setOpen(p.id)} aria-label={`${t(p.kind === 'cmr' ? 'photo.cmr' : p.kind === 'doc' ? 'photo.doc' : 'photo.cargo')} ${dateTime(p.takenAt)}`}>
               <PhotoThumb photo={p} cmrNo={stop.cmrNo} size="lg" />
             </button>
-            <p className="mt-0.5 text-xs font-medium">{t(p.kind === 'cmr' ? 'photo.cmr' : 'photo.cargo')}</p>
+            <p className="mt-0.5 text-xs font-medium">{t(p.kind === 'cmr' ? 'photo.cmr' : p.kind === 'doc' ? 'photo.doc' : 'photo.cargo')}</p>
             <p className="text-2xs text-ink-3">{dateTime(p.takenAt)}<br />{who(p.by)}</p>
             {p.receivedAt === null && <Pending />}
           </li>
         ))}
       </ul>
       {sel && (
-        <Dialog title={`${t(sel.kind === 'cmr' ? 'photo.cmr' : 'photo.cargo')} · ${dateTime(sel.takenAt)}`} onClose={() => setOpen(null)}>
+        <Dialog title={`${t(sel.kind === 'cmr' ? 'photo.cmr' : sel.kind === 'doc' ? 'photo.doc' : 'photo.cargo')} · ${dateTime(sel.takenAt)}`} onClose={() => setOpen(null)}>
           <div className="flex justify-center bg-mist p-2">
             {sel.dataUrl ? <img src={sel.dataUrl} alt="" className="max-h-[60vh]" /> : <SheetImage cmrNo={stop.cmrNo} kind={sel.kind} className="max-h-[60vh] w-auto" />}
           </div>

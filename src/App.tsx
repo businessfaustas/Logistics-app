@@ -2,6 +2,10 @@ import { Component, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './lib/store'
 import { useHash } from './lib/router'
 import { Shell } from './components/Shell'
+import { Analytics } from './screens/Analytics'
+import { Reminders } from './screens/Reminders'
+import { dueReminders } from './lib/reminders'
+import { useNow } from './lib/store'
 import { AnimatePresence } from 'framer-motion'
 import { MotionRoot, Page } from './components/motion'
 import { ErrorPanel, Skeleton } from './components/ui'
@@ -37,6 +41,15 @@ function Routes() {
   const { loadError, storageFull, resetDemo } = useStore()
   const { t } = useI18n()
   const [ready, setReady] = useState(false)
+  const { state, dispatch, toast } = useStore()
+  const now = useNow(30000)
+  // Automatic reminders (simulated): only when the owner chose "send automatically".
+  useEffect(() => {
+    const p = state.reminderPolicy
+    if (!ready || !p.enabled || p.mode !== 'auto') return
+    const n = dueReminders(state, now).length
+    if (n > 0) { dispatch({ t: 'reminders_run', auto: true }); toast(t('toast.remindAuto', { n })) }
+  }, [now, state.reminderPolicy, state.claims, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const i = setTimeout(() => setReady(true), 350); return () => clearTimeout(i) }, [])
 
   if (path.startsWith('/driver')) return <Driver />
@@ -47,6 +60,8 @@ function Routes() {
   else if (seg[0] === 'board') body = <Board />
   else if (seg[0] === 'stops') body = seg[1] ? <StopDetail id={seg[1]} /> : <Stops />
   else if (seg[0] === 'claims') body = seg[1] ? <ClaimPreview id={seg[1]} /> : <Claims />
+  else if (seg[0] === 'analytics') body = <Analytics />
+  else if (seg[0] === 'reminders') body = <Reminders />
   else if (seg[0] === 'clients') body = <Clients />
   else if (seg[0] === 'sites') body = <Sites />
   else if (seg[0] === 'settings') body = <SettingsScreen />

@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { buildState, SCHEMA_VERSION } from './seed'
 import { setLocale } from './format'
-import { calcFor, stopOf, clientOf, siteOf, truckOf } from './selectors'
+import { calcFor, stopOf, clientOf, siteOf, truckOf, rulesOf } from './selectors'
+import { dueReminders } from './reminders'
 import { DAY, MIN, isoDate } from './time'
 import { durHM } from './time'
 import { money } from './format'
-import type { Claim, Client, Company, Lang, Photo, Rules, State, Stamp, Template, Truck, Person } from './types'
+import type { Claim, Client, Company, Lang, Photo, ReminderPolicy, Rules, Site, State, Stamp, Stop, Template, Truck, Person } from './types'
 
-const KEY = 'prastova.v4'
+const KEY = 'logisto.v5'
 
 export type Action =
   | { t: 'lang'; lang: Lang }
@@ -15,8 +16,8 @@ export type Action =
   | { t: 'offline'; on: boolean }
   | { t: 'driver'; id: string }
   | { t: 'reset'; state: State }
-  | { t: 'arrive'; stopId: string; lat?: number; lng?: number; acc?: number }
-  | { t: 'leave'; stopId: string; lat?: number; lng?: number; acc?: number }
+  | { t: 'arrive'; stopId: string; lat?: number; lng?: number; acc?: number; sim?: boolean }
+  | { t: 'leave'; stopId: string; lat?: number; lng?: number; acc?: number; sim?: boolean }
   | { t: 'photo'; stopId: string; kind: Photo['kind']; dataUrl?: string }
   | { t: 'delay'; stopId: string; reasons: string[] }
   | { t: 'note'; stopId: string; text: string; by: string }
@@ -38,15 +39,21 @@ export type Action =
   | { t: 'truck_update'; id: string; patch: Partial<Truck> }
   | { t: 'truck_remove'; id: string }
   | { t: 'person_add'; person: Person }
+  | { t: 'signature'; stopId: string; name: string; dataUrl?: string }
+  | { t: 'site_rules'; id: string; rules: Partial<Rules> | undefined }
+  | { t: 'policy'; patch: Partial<ReminderPolicy> }
+  | { t: 'reminders_run'; auto: boolean }
+  | { t: 'stops_import'; stops: Stop[] }
+  | { t: 'site_patch'; id: string; patch: Partial<Site> }
 
 const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 const nowOf = (s: State) => Date.now() + s.clockOffsetMin * MIN
 
-function stampFor(s: State, by: string, a: { lat?: number; lng?: number; acc?: number }): Stamp {
+function stampFor(s: State, by: string, a: { lat?: number; lng?: number; acc?: number; sim?: boolean }): Stamp {
   const at = nowOf(s)
   return {
     at, by, source: 'driver-app', device: 'Driver app · this browser', lat: a.lat, lng: a.lng, accuracyM: a.acc,
-    recordedAt: at, receivedAt: s.phoneOffline ? null : at + 1500, simulatedGps: true,
+    recordedAt: at, receivedAt: s.phoneOffline ? null : at + 1500, simulatedGps: a.sim !== false,
   }
 }
 
@@ -54,7 +61,7 @@ export function renderMessage(s: State, c: Claim, now: number) {
   const stop = stopOf(s, c.stopId), client = clientOf(s, c.clientId), site = siteOf(s, stop.siteId)
   const calc = calcFor(s, stop, now)
   const sent = c.sentAt ?? now
-  const due = c.dueAt ?? sent + client.rules.paymentDays * DAY
+  const due = c.dueAt ?? sent + rulesOf(s, stop).paymentDays * DAY
   const cents = c.status === 'draft' ? calc.cents : c.amountCents ?? 0
   const vars: Record<string, string> = {
     claimNo: c.no, site: site.name, client: client.name, contact: client.contact, plate: truckOf(s, stop.truckId)?.plate ?? '',
@@ -89,6 +96,7 @@ function reducer(s: State, a: Action): State {
           arrived: x.arrived && x.arrived.receivedAt === null ? { ...x.arrived, receivedAt: now } : x.arrived,
           left: x.left && x.left.receivedAt === null ? { ...x.left, receivedAt: now } : x.left,
           photos: x.photos.map((p) => (p.receivedAt === null ? { ...p, receivedAt: now } : p)),
+          signature: x.signature && x.signature.receivedAt === null ? { ...x.signature, receivedAt: now } : x.signature,
         })),
       }
     case 'edit':
@@ -108,7 +116,7 @@ function reducer(s: State, a: Action): State {
         if (claims.some((c) => c.stopId === id)) continue
         const st = stopOf(s, id)
         const next = claims.reduce((m, c) => Math.max(m, Number(c.no.split('-')[2]) || 0), 0) + 1
-        claims = [...claims, { id: uid('cl'), no: `PR-${y}-${String(next).padStart(4, '0')}`, stopId: id, clientId: st.clientId, status: 'draft', createdAt: now, message: '', reminders: [], history: [{ at: now, by: s.currentUser, text: 'created' }] }]
+        claims = [...claims, { id: uid('cl'), no: `LG-${y}-${String(next).padStart(4, '0')}`, stopId: id, clientId: st.clientId, status: 'draft', createdAt: now, message: '', reminders: [], history: [{ at: now, by: s.currentUser, text: 'created' }] }]
       }
       return { ...s, claims }
     }
@@ -120,7 +128,7 @@ function reducer(s: State, a: Action): State {
         if (!c || c.status !== 'draft') continue
         const calc = calcFor(next, stopOf(next, c.stopId), now)
         if (calc.state !== 'billable' || calc.cents <= 0) continue
-        const rules = clientOf(next, c.clientId).rules
+        const rules = rulesOf(next, stopOf(next, c.stopId))
         const message = a.message ?? (c.message || '')
         next = { ...next, claims: next.claims.map((x) => (x.id === id ? { ...hist(x, 'sent'), status: 'sent' as const, sentAt: now, dueAt: now + rules.paymentDays * DAY, amountCents: calc.cents, billableMin: calc.billableMin, message } : x)) }
       }
@@ -139,6 +147,23 @@ function reducer(s: State, a: Action): State {
     case 'truck_update': return { ...s, trucks: s.trucks.map((t) => (t.id === a.id ? { ...t, ...a.patch } : t)) }
     case 'truck_remove': return s.stops.some((x) => x.truckId === a.id) ? s : { ...s, trucks: s.trucks.filter((t) => t.id !== a.id) }
     case 'person_add': return { ...s, people: [...s.people, a.person] }
+    case 'signature': return mapStop(a.stopId, (x) => ({ ...x, signature: { name: a.name, at: now, by: x.driverId, dataUrl: a.dataUrl, receivedAt: s.phoneOffline ? null : now + 1500 } }))
+    case 'site_rules': return { ...s, sites: s.sites.map((x) => (x.id === a.id ? { ...x, rules: a.rules && Object.keys(a.rules).length ? a.rules : undefined } : x)) }
+    case 'site_patch': return { ...s, sites: s.sites.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) }
+    case 'policy': return { ...s, reminderPolicy: { ...s.reminderPolicy, ...a.patch } }
+    case 'stops_import': return { ...s, stops: [...s.stops, ...a.stops] }
+    case 'reminders_run': {
+      const due = dueReminders(s, now)
+      if (!due.length) return s
+      const by = a.auto ? 'system' : s.currentUser
+      return {
+        ...s, claims: s.claims.map((c) => {
+          const d = due.find((x) => x.claim.id === c.id)
+          if (!d) return c
+          return { ...hist(c, a.auto ? 'reminder_auto' : 'reminder'), reminders: [...c.reminders, { at: now, by, simulated: true as const, auto: a.auto, step: d.index }] }
+        }),
+      }
+    }
   }
 }
 

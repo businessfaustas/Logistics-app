@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Bell, FileText } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bell, Download, FileText } from 'lucide-react'
 import { useI18n, type Key } from '../lib/i18n'
 import { useNow, useStore } from '../lib/store'
 import { Link, setQuery, useQuery } from '../lib/router'
 import { ClaimTag, Dialog, Empty, OverdueTag, PageHeader } from '../components/ui'
+import { download, toCsv } from '../lib/csv'
 import { claimCents, clientOf, isOpen, overdueDays, readyToClaim, rows, siteOf, stopOf } from '../lib/selectors'
 import { isoDate } from '../lib/time'
 import { money } from '../lib/format'
@@ -46,7 +47,8 @@ export function Claims() {
 
   return (
     <div>
-      <PageHeader title={t('nav.claims')} sub={t('claims.sub', { n: state.claims.length, claims: tp('claim', state.claims.length) })} />
+      <PageHeader title={t('nav.claims')} sub={t('claims.sub', { n: state.claims.length, claims: tp('claim', state.claims.length) })}
+        actions={<button className="btn" onClick={() => download('logisto-claims.csv', toCsv([['claim', 'status', 'client', 'amount_eur', 'sent', 'due', 'paid', 'overdue_days'], ...list.map((x) => [x.c.no, x.c.status, x.client.name, (x.cents / 100).toFixed(2), x.c.sentAt ? isoDate(x.c.sentAt) : '', x.c.dueAt ? isoDate(x.c.dueAt) : '', x.c.paidAt ? isoDate(x.c.paidAt) : '', x.over])]))}><Download size={16} />{t('export.csv')}</button>} />
 
       {ready.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1 border border-amber bg-amber-tint px-2 py-1">

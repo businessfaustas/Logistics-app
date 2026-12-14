@@ -6,8 +6,9 @@ import { go, Link } from '../lib/router'
 import { axisFor, TimeAxis, WaitBar } from '../components/WaitBar'
 import { CalcTag, ClaimTag, Dialog, EditedTag, ErrorPanel, Field, Pending, Section, StampBox } from '../components/ui'
 import { PhotoGrid, SiteMap, distanceM } from '../components/Evidence'
+import { EvidenceChecklist, SignatureView } from '../components/EvidencePanel'
 import { TruckArt, toneOf } from '../components/TruckArt'
-import { calcFor, claimOfStop, clientOf, person, siteOf, truckOf } from '../lib/selectors'
+import { calcFor, claimOfStop, clientOf, hasOverride, person, rulesOf, siteOf, truckOf } from '../lib/selectors'
 import { dateTime, durHM, fromLocalInput, hhmm, toLocalInput, MIN } from '../lib/time'
 import { euro, money } from '../lib/format'
 import type { Stamp, Stop } from '../lib/types'
@@ -28,7 +29,7 @@ export function StopDetail({ id }: { id: string }) {
   const claim = claimOfStop(state, stop.id)
   const axis = axisFor([stop.slot, stop.arrived?.at ?? stop.slot, calc.end ?? stop.slot, calc.freeEndsAt ?? stop.slot, calc.clockStart ? calc.clockStart + (calc.freeMin + calc.billableMin) * MIN : stop.slot])
   const edited = (f: 'arrived' | 'left' | 'slot') => stop.edits.some((e) => e.field === f)
-  const r = client.rules
+  const r = rulesOf(state, stop)
   const who = (pid: string) => person(state, pid)?.name ?? pid
 
   return (
@@ -84,7 +85,7 @@ export function StopDetail({ id }: { id: string }) {
                             <td>{who(st.by)}<br /><span className="text-xs text-ink-3">{st.source === 'driver-app' ? st.device : t('stamp.dispatcherWeb')}</span></td>
                             <td>{dateTime(st.recordedAt)}</td>
                             <td>{st.receivedAt === null ? <Pending /> : <>{dateTime(st.receivedAt)}{st.receivedAt - st.recordedAt > 5 * MIN && <><br /><span className="text-xs text-ink-3">{t('stamp.offlineLater', { d: durHM(Math.round((st.receivedAt - st.recordedAt) / MIN)) })}</span></>}</>}</td>
-                            <td>{st.lat !== undefined && st.lng !== undefined ? <>{st.lat.toFixed(4)}, {st.lng.toFixed(4)}<br /><span className="text-xs text-ink-3">{distanceM({ lat: st.lat, lng: st.lng }, site).d} m · ±{st.accuracyM} m · {t('stamp.simulated')}</span></> : <span className="text-ink-3">{t('stamp.noPlace')}</span>}</td>
+                            <td>{st.lat !== undefined && st.lng !== undefined ? <>{st.lat.toFixed(4)}, {st.lng.toFixed(4)}<br /><span className="text-xs text-ink-3">{distanceM({ lat: st.lat, lng: st.lng }, site).d} m · ±{st.accuracyM} m · {st.simulatedGps ? t('stamp.simulated') : t('stamp.measured')}</span></> : <span className="text-ink-3">{t('stamp.noPlace')}</span>}</td>
                             <td className="text-right"><button className="btn btn-sm" onClick={() => setEditing(f)}><Pencil size={14} />{t('edit.edit')}</button></td>
                           </>
                         ) : (
@@ -123,7 +124,7 @@ export function StopDetail({ id }: { id: string }) {
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-ink-3">
-                  {t('calc.rulesUsed', { free: durHM(r.freeMin), rate: r.ratePerHour === null ? t('calc.noRate') : `${euro(r.ratePerHour)}/h`, step: r.stepMin, cap: r.dailyCap === null ? t('calc.noCap') : euro(r.dailyCap), grace: durHM(r.graceMin), term: r.paymentDays })} <Link to="/clients" className="underline">{client.name}</Link>
+                  {t('calc.rulesUsed', { free: durHM(r.freeMin), rate: r.ratePerHour === null ? t('calc.noRate') : `${euro(r.ratePerHour)}/h`, step: r.stepMin, cap: r.dailyCap === null ? t('calc.noCap') : euro(r.dailyCap), grace: durHM(r.graceMin), term: r.paymentDays })} <Link to="/clients" className="underline">{client.name}</Link>{hasOverride(site) && <> · <Link to="/sites" className="underline">{t('terms.siteOwn', { site: site.name })}</Link></>}{client.contractRef && <> · {client.contractRef}</>}
                 </p>
                 {calc.cappedBy && <p className="mt-0.5 text-xs text-ink-2">{t('calc.capped', { raw: money(calc.rawCents), cap: money(calc.capCents ?? 0) })}</p>}
               </>
@@ -131,7 +132,9 @@ export function StopDetail({ id }: { id: string }) {
           </Section>
 
           <Section no={4} title={t('stop.evidence')} sub={t('stop.evidenceSub', { n: stop.photos.length })}>
+            <div className="mb-2"><EvidenceChecklist stop={stop} site={site} /></div>
             <PhotoGrid stop={stop} people={state.people} />
+            {stop.signature && <div className="mt-1.5"><p className="label">{t('ev.item.signature')}</p><SignatureView sig={stop.signature} who={who(stop.signature.by)} /></div>}
             {stop.left && !stop.photos.some((p) => p.kind === 'cmr') && <p className="mt-1 border border-red bg-red-tint p-1 text-sm text-red">{t('stop.noCmr')}</p>}
           </Section>
 
@@ -197,7 +200,7 @@ export function StopDetail({ id }: { id: string }) {
               {!claim && (!stop.left || calc.state !== 'billable') && <p className="mt-0.5 text-xs text-ink-3">{!stop.left ? t('stop.claimNeedsLeft') : t('stop.claimNeedsBillable')}</p>}
             </div>
           </div>
-          <p className="text-xs text-ink-3">{t('stop.term', { n: client.rules.paymentDays, days: tp('day', client.rules.paymentDays) })}</p>
+          <p className="text-xs text-ink-3">{t('stop.term', { n: r.paymentDays, days: tp('day', r.paymentDays) })}</p>
         </aside>
       </div>
 

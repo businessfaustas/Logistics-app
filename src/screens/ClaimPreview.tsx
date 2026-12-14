@@ -6,7 +6,9 @@ import { Link } from '../lib/router'
 import { axisFor, TimeAxis, WaitBar } from '../components/WaitBar'
 import { ClaimTag, Dialog, ErrorPanel, OverdueTag, PhotoThumb, StampBox } from '../components/ui'
 import { distanceM } from '../components/Evidence'
-import { calcFor, claimCents, clientOf, overdueDays, person, siteOf, stopOf, truckOf } from '../lib/selectors'
+import { calcFor, claimCents, clientOf, hasOverride, overdueDays, person, rulesOf, siteOf, stopOf, truckOf } from '../lib/selectors'
+import { evidenceFor } from '../lib/evidence'
+import { SignatureView } from '../components/EvidencePanel'
 import { dateTime, DAY, durHM, hhmm, isoDate, MIN } from '../lib/time'
 import { euro, money } from '../lib/format'
 
@@ -28,14 +30,15 @@ export function ClaimPreview({ id }: { id: string }) {
   const driver = person(state, stop.driverId)
   const calc = calcFor(state, stop, claim.sentAt ?? now)
   const cents = claimCents(state, claim, now)
-  const r = client.rules
+  const r = rulesOf(state, stop)
+  const ev = evidenceFor(stop, site)
   const issued = claim.sentAt ?? now
   const due = claim.dueAt ?? issued + r.paymentDays * DAY
   const overdue = overdueDays(claim, now)
   const draft = claim.status === 'draft'
   const sendable = draft && calc.state === 'billable' && cents > 0
   const axis = axisFor([stop.slot, stop.arrived?.at ?? stop.slot, calc.end ?? stop.slot, calc.clockStart ? calc.clockStart + (calc.freeMin + calc.billableMin) * MIN : stop.slot])
-  const who = (pid: string) => person(state, pid)?.name ?? pid
+  const who = (pid: string) => (pid === 'system' ? t('rem.auto') : person(state, pid)?.name ?? pid)
   const edits = stop.edits
 
   const close = () => { setDlg(null); setReason(''); setErr('') }
@@ -99,6 +102,7 @@ export function ClaimPreview({ id }: { id: string }) {
               </tbody>
             </table>
             <p className="mt-0.5 text-[11px] text-ink-2">{t('doc.terms', { free: durHM(r.freeMin), rate: r.ratePerHour === null ? '—' : `${euro(r.ratePerHour)}/h`, step: r.stepMin, cap: r.dailyCap === null ? t('calc.noCap') : euro(r.dailyCap), grace: durHM(r.graceMin), term: r.paymentDays })}</p>
+            {(client.contractRef || hasOverride(site)) && <p className="text-[11px] text-ink-2">{t('doc.basis')}: {client.contractRef ?? '—'}{hasOverride(site) ? ` · ${t('terms.siteOwn', { site: site.name })}` : ''}</p>}
 
             <div className="mt-2 flex items-stretch justify-between border-2 border-ink">
               <div className="p-1.5"><p className="font-cond text-xs font-semibold uppercase text-ink-3">{t('doc.amountDue')}</p><p className="font-cond text-3xl font-semibold">{money(cents)}</p></div>
@@ -112,15 +116,17 @@ export function ClaimPreview({ id }: { id: string }) {
                 {(['arrived', 'left'] as const).map((f) => { const st = stop[f]; return st ? (
                   <tr key={f} className="border-b border-rule align-top">
                     <td className="py-0.5">{t(`bar.${f}` as Key)}</td><td>{dateTime(st.at)}</td><td>{who(st.by)}<br /><span className="text-ink-3">{st.device}</span></td>
-                    <td>{st.lat !== undefined && st.lng !== undefined ? <>{st.lat.toFixed(4)}, {st.lng.toFixed(4)} · {distanceM({ lat: st.lat, lng: st.lng }, site).d} m<br /><span className="text-ink-3">{t('doc.recordedAt', { time: dateTime(st.recordedAt) })} · {t('stamp.simulated')}</span></> : '—'}</td>
+                    <td>{st.lat !== undefined && st.lng !== undefined ? <>{st.lat.toFixed(4)}, {st.lng.toFixed(4)} · {distanceM({ lat: st.lat, lng: st.lng }, site).d} m<br /><span className="text-ink-3">{t('doc.recordedAt', { time: dateTime(st.recordedAt) })} · {st.simulatedGps ? t('stamp.simulated') : t('stamp.measured')}</span></> : '—'}</td>
                   </tr>) : null })}
               </tbody>
             </table>
             {stop.photos.length > 0 ? (
               <ul className="flex flex-wrap gap-2">{stop.photos.map((p) => (
-                <li key={p.id} className="w-[72px]"><PhotoThumb photo={p} cmrNo={stop.cmrNo} /><p className="text-[10px] leading-3 text-ink-2">{t(p.kind === 'cmr' ? 'photo.cmr' : 'photo.cargo')}<br />{hhmm(p.takenAt)}</p></li>
+                <li key={p.id} className="w-[72px]"><PhotoThumb photo={p} cmrNo={stop.cmrNo} /><p className="text-[10px] leading-3 text-ink-2">{t(p.kind === 'cmr' ? 'photo.cmr' : p.kind === 'doc' ? 'photo.doc' : 'photo.cargo')}<br />{hhmm(p.takenAt)}</p></li>
               ))}</ul>
             ) : <p className="text-xs text-ink-3">{t('stop.noPhotos')}</p>}
+            {stop.signature && <div className="mt-1.5"><p className="font-cond text-[10px] font-semibold uppercase text-ink-3">{t('ev.item.signature')}</p><SignatureView sig={stop.signature} /></div>}
+            <p className="mt-1.5 text-[11px] text-ink-2"><b>{t('doc.evidenceSummary')}:</b> {ev.items.filter((i) => !i.na).map((i) => `${t(`ev.item.${i.key}` as Key)} ${i.ok ? t('common.yes') : t('common.no')}`).join(' · ')}</p>
             {edits.length > 0 && (
               <div className="mt-1.5 border border-amber-ink p-1 text-[11px]">
                 <p className="font-cond font-semibold uppercase text-amber-ink">{t('doc.corrections')}</p>

@@ -6,6 +6,7 @@ import { Link } from '../lib/router'
 import { LangSwitch } from '../components/LangSwitch'
 import { WaitBar, axisFor } from '../components/WaitBar'
 import { Dialog, Empty, PhotoThumb, Pending, Toasts } from '../components/ui'
+import { SignaturePad } from '../components/EvidencePanel'
 import { calcFor, clientOf, nextStopFor, siteOf, truckOf, unsynced } from '../lib/selectors'
 import { MIN, durClock, durHM, hhmm, hhmmss, dateTime, isoDate } from '../lib/time'
 import type { Stop } from '../lib/types'
@@ -34,6 +35,19 @@ function fakeFix(lat: number, lng: number) {
   return { lat: lat + (Math.random() - 0.5) * 0.001, lng: lng + (Math.random() - 0.5) * 0.0015, acc: 5 + Math.round(Math.random() * 15) }
 }
 
+const REAL_KEY = 'logisto.realgps'
+type Fix = { lat: number; lng: number; acc: number; sim: boolean }
+/** Real position when the driver switched it on and the phone allows it; otherwise the simulated one, labelled as such. */
+function getFix(lat: number, lng: number): Promise<Fix> {
+  const sim = () => ({ ...fakeFix(lat, lng), sim: true })
+  if (localStorage.getItem(REAL_KEY) !== '1' || !navigator.geolocation) return Promise.resolve(sim())
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), sim: false }),
+      () => resolve(sim()), { enableHighAccuracy: true, timeout: 4000, maximumAge: 15000 })
+  })
+}
+
 export function Driver() {
   const { t } = useI18n()
   const { state, dispatch, toast, toasts } = useStore()
@@ -56,18 +70,23 @@ export function Driver() {
     prevFree.current = freeOver
   }, [freeOver])
 
-  const doArrive = () => {
+  const [sigName, setSigName] = useState('')
+  const [sigImg, setSigImg] = useState<string | null>(null)
+  const [realGps, setRealGps] = useState(localStorage.getItem(REAL_KEY) === '1')
+  const doArrive = async () => {
     if (!stop) return
     const site = siteOf(state, stop.siteId)
-    const fix = fakeFix(site.lat, site.lng)
-    dispatch({ t: 'arrive', stopId: stop.id, ...fix })
+    const fix = await getFix(site.lat, site.lng)
+    dispatch({ t: 'arrive', stopId: stop.id, lat: fix.lat, lng: fix.lng, acc: fix.acc, sim: fix.sim })
     toast(offline ? t('driver.savedOffline') : t('driver.recorded'))
   }
-  const doLeave = () => {
+  const doLeave = async () => {
     if (!stop) return
     const site = siteOf(state, stop.siteId)
-    const fix = fakeFix(site.lat, site.lng)
-    dispatch({ t: 'leave', stopId: stop.id, ...fix })
+    const fix = await getFix(site.lat, site.lng)
+    dispatch({ t: 'leave', stopId: stop.id, lat: fix.lat, lng: fix.lng, acc: fix.acc, sim: fix.sim })
+    if (sigName.trim() || sigImg) dispatch({ t: 'signature', stopId: stop.id, name: sigName.trim() || t('ev.receiver'), dataUrl: sigImg ?? undefined })
+    setSigName(''); setSigImg(null)
     setConfirmLeft(false)
     toast(offline ? t('driver.savedOffline') : t('driver.recorded'))
   }
@@ -137,6 +156,7 @@ export function Driver() {
         <footer className="border-t-2 border-ink px-2 py-2 text-sm text-ink-2">
           <p className="mb-1 flex gap-1"><ShieldCheck size={20} className="mt-0.5 shrink-0 text-ink" />{t('privacy.driver')}</p>
           <p className="mb-1.5">{t('proto.simGps')}</p>
+          <label className="mb-1 flex min-h-[40px] items-center gap-1"><input type="checkbox" checked={realGps} onChange={(e) => { localStorage.setItem(REAL_KEY, e.target.checked ? '1' : '0'); setRealGps(e.target.checked) }} />{t('driver.realGps')}</label>
           <div className="flex flex-wrap items-center gap-1">
             <label className="flex min-h-[40px] items-center gap-1"><input type="checkbox" checked={state.phoneOffline} onChange={(e) => dispatch({ t: 'offline', on: e.target.checked })} />{t('proto.phoneOffline')}</label>
             <select aria-label={t('driver.switch')} className="input w-auto" value={state.driverId} onChange={(e) => dispatch({ t: 'driver', id: e.target.value })}>
@@ -152,6 +172,12 @@ export function Driver() {
         <Dialog title={t('driver.confirmLeft')} onClose={() => setConfirmLeft(false)}>
           <p className="mb-2 text-lg">{t('driver.leavingAt', { time: hhmm(now) })}</p>
           <p className="mb-2 text-md text-ink-2">{t('driver.gpsOnce')}</p>
+          <details className="mb-2 rounded-lg border-2 border-ink p-1.5">
+            <summary className="min-h-[40px] cursor-pointer text-md font-semibold">{t('driver.sign')}</summary>
+            <label className="label mt-1 text-sm" htmlFor="rcv">{t('ev.receiverName')}</label>
+            <input id="rcv" className="input mb-1 text-md" value={sigName} onChange={(e) => setSigName(e.target.value)} autoComplete="off" />
+            <SignaturePad onChange={setSigImg} />
+          </details>
           <div className="grid gap-1">
             <button data-autofocus className="btn btn-primary min-h-touch text-lg" onClick={doLeave}><LogOut size={22} />{t('driver.confirmLeftBtn')}</button>
             <button className="btn min-h-touch text-lg" onClick={() => setConfirmLeft(false)}>{t('common.cancel')}</button>
@@ -226,7 +252,7 @@ function StopPanel({ stop, now, offline, onArrive, onLeave }: { stop: Stop; now:
         <div className="mt-1.5 flex flex-wrap items-center gap-1 text-md">
           <span className="font-semibold">{t('bar.arrived')} {hhmmss(stop.arrived.at)}</span>
           {stop.arrived.receivedAt === null ? <Pending /> : <span className="flex items-center gap-0.5 text-ink-2"><Check size={16} />{t('driver.sent')}</span>}
-          <span className="w-full text-sm text-ink-2">{t('stamp.simulated')}: {stop.arrived.lat?.toFixed(4)}, {stop.arrived.lng?.toFixed(4)}</span>
+          <span className="w-full text-sm text-ink-2">{stop.arrived.simulatedGps ? t('stamp.simulated') : t('stamp.measured')}: {stop.arrived.lat?.toFixed(4)}, {stop.arrived.lng?.toFixed(4)}</span>
         </div>
       )}
     </section>
@@ -236,9 +262,9 @@ function StopPanel({ stop, now, offline, onArrive, onLeave }: { stop: Stop; now:
 function Photos({ stop }: { stop: Stop }) {
   const { t } = useI18n()
   const { dispatch, toast } = useStore()
-  const cmr = useRef<HTMLInputElement>(null), cargo = useRef<HTMLInputElement>(null)
+  const cmr = useRef<HTMLInputElement>(null), cargo = useRef<HTMLInputElement>(null), doc = useRef<HTMLInputElement>(null)
   const disabled = !stop.arrived
-  const add = async (file: File | undefined, kind: 'cmr' | 'cargo') => {
+  const add = async (file: File | undefined, kind: 'cmr' | 'cargo' | 'doc') => {
     if (!file) return
     try { dispatch({ t: 'photo', stopId: stop.id, kind, dataUrl: await resize(file) }); toast(t('driver.photoSaved')) }
     catch { toast(t('driver.photoFail')) }
@@ -249,7 +275,9 @@ function Photos({ stop }: { stop: Stop }) {
       <div className="grid grid-cols-2 gap-1">
         <button className="btn min-h-touch text-md" disabled={disabled} onClick={() => cmr.current?.click()}><Camera size={22} />{t('photo.cmr')}</button>
         <button className="btn min-h-touch text-md" disabled={disabled} onClick={() => cargo.current?.click()}><Camera size={22} />{t('photo.cargo')}</button>
+        <button className="btn col-span-2 min-h-touch text-md" disabled={disabled} onClick={() => doc.current?.click()}><Camera size={22} />{t('photo.doc')}</button>
       </div>
+      <input ref={doc} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={t('photo.doc')} onChange={(e) => { add(e.target.files?.[0], 'doc'); e.target.value = '' }} />
       <input ref={cmr} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={t('photo.cmr')} data-testid="cmr-input" onChange={(e) => { add(e.target.files?.[0], 'cmr'); e.target.value = '' }} />
       <input ref={cargo} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={t('photo.cargo')} onChange={(e) => { add(e.target.files?.[0], 'cargo'); e.target.value = '' }} />
       {disabled && <p className="mt-0.5 text-sm text-ink-2">{t('driver.photosAfterArrive')}</p>}
@@ -259,7 +287,7 @@ function Photos({ stop }: { stop: Stop }) {
       {stop.photos.length > 0 && (
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {stop.photos.map((p) => (
-            <li key={p.id} className="w-14"><PhotoThumb photo={p} cmrNo={stop.cmrNo} />{p.receivedAt === null ? <Pending /> : <span className="flex items-center text-2xs text-ink-2"><Check size={12} />{hhmm(p.takenAt)}</span>}</li>
+            <li key={p.id} className="w-[56px]"><PhotoThumb photo={p} cmrNo={stop.cmrNo} />{p.receivedAt === null ? <Pending /> : <span className="flex items-center text-2xs text-ink-2"><Check size={12} />{hhmm(p.takenAt)}</span>}</li>
           ))}
         </ul>
       )}

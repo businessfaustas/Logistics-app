@@ -1,8 +1,10 @@
 import { calcStop } from './calc'
+import { DEFAULT_POLICY } from './reminders'
+import { mergeRules } from './presets'
 import { DAY, HOUR, MIN, startOfDay, vilnius, weekday, parts } from './time'
 import type { Claim, Client, Company, Person, Photo, Site, Stamp, State, Stop, Template, Truck } from './types'
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 function rng(seed: number) {
   return () => {
@@ -47,13 +49,13 @@ export const trucks: Truck[] = [
 ]
 
 export const clients: Client[] = [
-  { id: 'c1', name: 'Šilutės Baldai UAB', address: 'Lietuvininkų g. 40, LT-99138 Šilutė', vatId: 'LT100000000002', email: 'apskaita@silutes-baldai.example', contact: 'Ingrida Vaitkutė', country: 'LT',
+  { id: 'c1', name: 'Šilutės Baldai UAB', address: 'Lietuvininkų g. 40, LT-99138 Šilutė', vatId: 'LT100000000002', email: 'apskaita@silutes-baldai.example', contact: 'Ingrida Vaitkutė', country: 'LT', contractRef: 'Transport agreement 2025-03, clause 7.2',
     rules: { freeMin: 120, ratePerHour: 30, stepMin: 30, dailyCap: 240, graceMin: 30, paymentDays: 30 } },
-  { id: 'c2', name: 'Nordkraft Foods GmbH', address: 'Billstraße 118, 20539 Hamburg', vatId: 'DE000000002', email: 'kreditoren@nordkraft-foods.example', contact: 'Jens Brandt', country: 'DE',
+  { id: 'c2', name: 'Nordkraft Foods GmbH', address: 'Billstraße 118, 20539 Hamburg', vatId: 'DE000000002', email: 'kreditoren@nordkraft-foods.example', contact: 'Jens Brandt', country: 'DE', contractRef: 'Framework agreement HH-2024-118, annex B',
     rules: { freeMin: 180, ratePerHour: 38, stepMin: 60, dailyCap: 300, graceMin: 15, paymentDays: 45 } },
-  { id: 'c3', name: 'Kurzeme Pārtika SIA', address: 'Ostas iela 14, Liepāja, LV-3401', vatId: 'LV000000003', email: 'rekini@kurzeme-partika.example', contact: 'Laima Ozola', country: 'LV',
+  { id: 'c3', name: 'Kurzeme Pārtika SIA', address: 'Ostas iela 14, Liepāja, LV-3401', vatId: 'LV000000003', email: 'rekini@kurzeme-partika.example', contact: 'Laima Ozola', country: 'LV', contractRef: 'Rate sheet 2026, section 4',
     rules: { freeMin: 120, ratePerHour: 28, stepMin: 15, dailyCap: null, graceMin: 30, paymentDays: 30 } },
-  { id: 'c4', name: 'Mazovia Metal Sp. z o.o.', address: 'ul. Przemysłowa 7, 09-400 Płock', vatId: 'PL0000000004', email: 'faktury@mazovia-metal.example', contact: 'Piotr Wiśniewski', country: 'PL',
+  { id: 'c4', name: 'Mazovia Metal Sp. z o.o.', address: 'ul. Przemysłowa 7, 09-400 Płock', vatId: 'PL0000000004', email: 'faktury@mazovia-metal.example', contact: 'Piotr Wiśniewski', country: 'PL', contractRef: 'Order terms PM-26, item 9',
     rules: { freeMin: 60, ratePerHour: 35, stepMin: 60, dailyCap: 200, graceMin: 15, paymentDays: 30 } },
   { id: 'c5', name: 'Tallinna Puit OÜ', address: 'Sauga tee 3, Pärnu 80042', vatId: 'EE000000005', email: 'arved@tallinna-puit.example', contact: 'Mart Tamm', country: 'EE',
     rules: { freeMin: 120, ratePerHour: null, stepMin: 30, dailyCap: null, graceMin: 30, paymentDays: 30 } },
@@ -63,7 +65,7 @@ export const sites: Site[] = [
   { id: 's1', clientId: 'c1', name: 'Šilutė factory, dock 2', address: 'Lietuvininkų g. 40, Šilutė', city: 'Šilutė', lat: 55.3505, lng: 21.4829 },
   { id: 's2', clientId: 'c1', name: 'Klaipėda terminal', address: 'Nemuno g. 8, Klaipėda', city: 'Klaipėda', lat: 55.6935, lng: 21.1487 },
   { id: 's3', clientId: 'c2', name: 'Hamburg-Billbrook cold store', address: 'Billstraße 118, Hamburg', city: 'Hamburg', lat: 53.5312, lng: 10.0703 },
-  { id: 's4', clientId: 'c2', name: 'Bremen distribution centre', address: 'Hansestraße 30, Bremen', city: 'Bremen', lat: 53.0793, lng: 8.8017 },
+  { id: 's4', clientId: 'c2', name: 'Bremen distribution centre', address: 'Hansestraße 30, Bremen', city: 'Bremen', lat: 53.0793, lng: 8.8017, rules: { freeMin: 240, ratePerHour: 42 } },
   { id: 's5', clientId: 'c3', name: 'Liepāja port depot', address: 'Ostas iela 14, Liepāja', city: 'Liepāja', lat: 56.5106, lng: 21.0111 },
   { id: 's6', clientId: 'c4', name: 'Płock steel yard', address: 'ul. Przemysłowa 7, Płock', city: 'Płock', lat: 52.5468, lng: 19.7064 },
   { id: 's7', clientId: 'c5', name: 'Pärnu sawmill', address: 'Sauga tee 3, Pärnu', city: 'Pärnu', lat: 58.3859, lng: 24.4971 },
@@ -190,13 +192,22 @@ export function buildState(now: number): State {
   planned('st39', 0, 's2', 't4', 'd4', 'loading', 300)
   planned('st40', 2, 's5', 't1', 'd7', 'loading', 420)
 
+  // ---- extra evidence, drawn from its own generator so the rest of the demo data does not move ----
+  const r2 = rng(5150)
+  const RECEIVERS = ['K. Jankūnas', 'M. Oleszek', 'J. Brandt', 'A. Ozols', 'T. Tamm', 'S. Vaitkus', 'P. Nowak']
+  stops.forEach((st) => {
+    if (!st.left || st.id === 'st21') return
+    if (r2() < 0.7) st.signature = { name: RECEIVERS[Math.floor(r2() * RECEIVERS.length)], at: st.left.at - 2 * MIN, by: st.driverId, receivedAt: st.left.receivedAt }
+    if (r2() < 0.45) st.photos.push(mkPhoto('doc', st.left.at - 3 * MIN, st.driverId, st.left.receivedAt))
+  })
+
   // ---- claims ----
   const claims: Claim[] = []
   const eligible = stops
     .filter((s) => s.left)
-    .filter((s) => calcStop(s, clients.find((c) => c.id === s.clientId)!.rules, now).state === 'billable')
+    .filter((s) => calcStop(s, mergeRules(clients.find((c) => c.id === s.clientId)!.rules, sites.find((x) => x.id === s.siteId)!.rules), now).state === 'billable')
     .sort((a, b) => a.left!.at - b.left!.at)
-  const ruleOf = (s: Stop) => clients.find((c) => c.id === s.clientId)!.rules
+  const ruleOf = (s: Stop) => mergeRules(clients.find((c) => c.id === s.clientId)!.rules, sites.find((x) => x.id === s.siteId)!.rules)
   const payDelay: Record<string, number> = { c1: -4, c2: 9, c3: 0, c4: 24 }
   const n = eligible.length
   let seq = 0
@@ -242,11 +253,11 @@ export function buildState(now: number): State {
     claims.push(claim)
   })
   claims.sort((a, b) => a.createdAt - b.createdAt)
-  claims.forEach((cl, i) => { cl.no = `PR-${parts(cl.createdAt).y}-${String(i + 1).padStart(4, '0')}` })
+  claims.forEach((cl, i) => { cl.no = `LG-${parts(cl.createdAt).y}-${String(i + 1).padStart(4, '0')}` })
 
   return {
     version: SCHEMA_VERSION, lang: 'en', clockOffsetMin: 0, phoneOffline: false, currentUser: 'u2', driverId: 'd4',
-    company, people, trucks, clients, sites, stops, claims, template,
+    company, people, trucks, clients, sites, stops, claims, template, reminderPolicy: DEFAULT_POLICY,
   }
 }
 

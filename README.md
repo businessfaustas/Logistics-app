@@ -1,8 +1,31 @@
 # Logisto (working name)
 
-Prototype for small EU road carriers: record arrival and departure at loading sites with proof, apply each client's contract rules, build a waiting-time claim, track it until paid.
+Prototype for small EU road carriers: capture proof of waiting at loading sites, apply each client's contract terms, build a waiting-time claim, remind about unpaid claims, and show how much waiting time turned into money.
 
-React 18 + TypeScript + Tailwind 3 (custom tokens in `tailwind.config.js` replace the defaults). No backend: demo data is generated in `src/lib/seed.ts` and stored in `localStorage`. GPS positions and e-mail sending are **simulated** and labelled as such.
+**Status: a prototype for testing the idea with carriers. It is not ready for a company to rely on.**
+
+## What is real and what is simulated
+
+| Works as it would in a product | Simulated or missing |
+| --- | --- |
+| Waiting-time calculation with every step shown (`src/lib/calc.ts`) | No backend: data lives in the browser (`localStorage`, key `logisto.v5`) |
+| Client terms, per-site overrides, presets, contract reference | Demo data is generated and fictional |
+| Evidence checklist: GPS at arrival/departure, CMR photo, delivery note, receiver signature, server receipt | GPS is simulated unless the driver switches on the phone's real position |
+| Claim document (print to PDF), CSV import/export | E-mails and reminders are recorded, never sent |
+| Reminder schedule (ask or automatic), analytics | One user, no sign-in, no roles, no TMS connection |
+
+Needed before a real pilot: backend with accounts and roles, real e-mail delivery, offline sync on the phone, audit-grade evidence storage, a legal check of claim wording per country.
+
+## Features
+
+- **Evidence**: per-stop score (strong / fair / weak) from what exists; geofence per site; optional receiver signature; delivery-note photo.
+- **Contract rules**: client terms plus optional per-site overrides; presets (standard, strict, generous, no rate). No agreed rate means "No rate agreed", never an invented charge. Late beyond slot + grace means "Needs review", never auto-billed.
+- **Claims**: automatic calculation, numbered `LG-YYYY-NNNN`, printable document with its basis and evidence.
+- **Reminders**: default steps 3 days before, then 3, 10 and 21 days after the due date; ask-first or automatic.
+- **Analytics**: waiting hours, recoverable, claimed, recovered, recovery rate; by month, client and site; CSV export.
+- **Staying simple**: Excel/TMS carriers import a planned-stops CSV; drivers only tap Arrived / Left; signature and photos are optional.
+
+## Develop
 
 ```bash
 npm install
@@ -10,8 +33,7 @@ npm run dev        # dispatcher at /, driver phone view at /#/driver
 npm run build      # typecheck + production build
 ```
 
-- `src/lib/calc.ts` is the only place waiting time becomes money. Every figure is returned with its working.
-- `src/components/WaitBar.tsx` is the timeline bar used on the board, stop detail, driver screen and claim document.
-- Prototype controls (sidebar, driver footer): shift the clock, simulate a phone with no signal, reset demo data.
-- English and Lithuanian: `src/lib/i18n.en.ts`, `src/lib/i18n.lt.ts` (the Lithuanian file is type-checked against the English keys).
-- PDF export uses the browser print dialog with an A4 print stylesheet.
+- English and Lithuanian: `src/lib/i18n.en.ts`, `i18n.more.en.ts`, `i18n.lt.ts`, `i18n.more.lt.ts` (Lithuanian is type-checked against English keys).
+- Prototype controls: shift the clock, simulate no signal, reset demo data.
+
+Product strategy notes (audiences, pricing hypotheses, validation plan): [docs/PRODUCT.md](docs/PRODUCT.md).

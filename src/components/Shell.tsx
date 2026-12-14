@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EASE } from './motion'
-import { Home, GanttChartSquare, Rows3, FileText, Building2, MapPin, Settings as Cog, Smartphone, Menu, X, WifiOff, Info } from 'lucide-react'
+import { Home, GanttChartSquare, Rows3, FileText, Building2, MapPin, Settings as Cog, Smartphone, Menu, X, WifiOff, Info, BellRing, LineChart } from 'lucide-react'
 import { Link } from '../lib/router'
 import { useI18n, type Key } from '../lib/i18n'
 import { useNow, useOnline, useStore } from '../lib/store'
@@ -9,12 +9,15 @@ import { dateTime, durHM } from '../lib/time'
 import { LangSwitch } from './LangSwitch'
 import { person } from '../lib/selectors'
 import { Toasts } from './ui'
+import { dueReminders } from '../lib/reminders'
 
 const NAV: { to: string; key: Key; icon: React.ReactNode; match: (p: string) => boolean }[] = [
   { to: '/', key: 'nav.overview', icon: <Home size={18} />, match: (p) => p === '/' },
   { to: '/board', key: 'nav.board', icon: <GanttChartSquare size={18} />, match: (p) => p.startsWith('/board') },
   { to: '/stops', key: 'nav.stops', icon: <Rows3 size={18} />, match: (p) => p.startsWith('/stops') },
   { to: '/claims', key: 'nav.claims', icon: <FileText size={18} />, match: (p) => p.startsWith('/claims') },
+  { to: '/reminders', key: 'nav.reminders', icon: <BellRing size={18} />, match: (p) => p.startsWith('/reminders') },
+  { to: '/analytics', key: 'nav.analytics', icon: <LineChart size={18} />, match: (p) => p.startsWith('/analytics') },
   { to: '/clients', key: 'nav.clients', icon: <Building2 size={18} />, match: (p) => p.startsWith('/clients') },
   { to: '/sites', key: 'nav.sites', icon: <MapPin size={18} />, match: (p) => p.startsWith('/sites') },
   { to: '/settings', key: 'nav.settings', icon: <Cog size={18} />, match: (p) => p.startsWith('/settings') },
@@ -26,14 +29,16 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
   const online = useOnline()
   const [open, setOpen] = useState(false)
   const user = person(state, state.currentUser)
+  const now = useNow(60000)
+  const dueN = dueReminders(state, now).length
 
   const link = (n: (typeof NAV)[number]) => {
     const on = n.match(path)
     return (
       <Link key={n.to} to={n.to} onClick={() => setOpen(false)} aria-current={on ? 'page' : undefined}
-        className={`relative flex min-h-[40px] items-center gap-1 rounded-full px-2 text-sm font-medium transition-colors ${on ? 'text-paper' : 'text-ink-2 hover:bg-mist'}`}>
+        className={`relative flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-sm font-medium transition-colors ${on ? 'text-paper' : 'text-ink-2 hover:bg-mist'}`}>
         {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ duration: 0.2, ease: EASE }} />}
-        <span className="relative flex items-center gap-1">{n.icon}<span>{t(n.key)}</span></span>
+        <span className="relative flex items-center gap-1">{n.icon}<span>{t(n.key)}</span>{n.to === '/reminders' && dueN > 0 && <span className={`rounded-full px-0.5 text-2xs font-semibold ${on ? 'bg-paper text-ink' : 'bg-accent text-paper'}`} aria-label={t('rem.dueBadge', { n: dueN })}>{dueN}</span>}</span>
       </Link>
     )
   }
@@ -43,18 +48,18 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
       <header className="no-print sticky top-0 z-30 px-2 pt-2 sm:px-4">
         <div className="glass mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-2 py-1">
           <Brand />
-          <nav aria-label={t('nav.main')} className="hidden items-center gap-0.5 xl:flex">{NAV.map(link)}</nav>
+          <nav aria-label={t('nav.main')} className="hidden items-center gap-0.5 min-[1360px]:flex">{NAV.map(link)}</nav>
           <div className="flex items-center gap-1">
-            <Link to="/driver" className="btn btn-sm hidden sm:inline-flex"><Smartphone size={14} />{t('nav.driverApp')}</Link>
+            <Link to="/driver" className="btn btn-sm hidden whitespace-nowrap sm:inline-flex"><Smartphone size={14} />{t('nav.driverApp')}</Link>
             <div className="hidden md:block"><LangSwitch /></div>
             <span className="hidden h-5 w-5 items-center justify-center rounded-full bg-accent-tint font-cond text-xs font-semibold text-accent xl:flex" title={`${user?.name} · ${state.company.name}`}>{(user?.name ?? '?').split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
-            <button className="flex h-5 w-5 items-center justify-center rounded-full border border-rule-strong bg-paper xl:hidden" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button>
+            <button className="flex h-5 w-5 items-center justify-center rounded-full border border-rule-strong bg-paper min-[1360px]:hidden" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button>
           </div>
         </div>
         <AnimatePresence>
           {open && (
             <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
-              className="glass mx-auto mt-1 max-w-[1600px] p-1 xl:hidden">
+              className="glass mx-auto mt-1 max-w-[1600px] p-1 min-[1360px]:hidden">
               <nav aria-label={t('nav.main')} className="flex flex-col">{NAV.map(link)}
                 <Link to="/driver" onClick={() => setOpen(false)} className="flex min-h-[40px] items-center gap-1 rounded-full px-2 text-sm font-medium text-ink-2 hover:bg-mist"><Smartphone size={18} />{t('nav.driverApp')}</Link>
               </nav>

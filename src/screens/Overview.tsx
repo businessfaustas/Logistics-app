@@ -5,6 +5,7 @@ import { CalcTag, Section } from '../components/ui'
 import { TruckArt, toneOf } from '../components/TruckArt'
 import { Rise, Stagger } from '../components/motion'
 import { StatCard } from '../components/StatCard'
+import { RecoveryStrip } from '../components/RecoveryStrip'
 import { AlertTriangle, Clock, Truck, Wallet } from 'lucide-react'
 import { claimCents, clientOf, isOpen, overdueDays, person, readyToClaim, rows, siteOf, truckOf, unsynced } from '../lib/selectors'
 import { MIN, durHM, hhmm, monthKey } from '../lib/time'
@@ -103,6 +104,8 @@ export function Overview() {
           )}
         </aside>
       </section>
+
+      <RecoveryStrip />
 
       <Stagger className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Rise><StatCard icon={<Wallet size={18} />} label={t('ov.stat.waiting')} cents={waiting} sub={t('ov.stat.stops', { n: waitingStops })} to="/claims" /></Rise>

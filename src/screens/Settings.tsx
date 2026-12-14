@@ -78,6 +78,14 @@ export function SettingsScreen() {
         </div>
       </Section>
 
+      <Section title={t('about.title')} sub={t('about.sub')}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div><p className="label">{t('about.real')}</p><ul className="list-disc space-y-0.5 pl-2 text-sm">{(['a1', 'a2', 'a3', 'a4'] as const).map((k) => <li key={k}>{t(`about.real.${k}` as Key)}</li>)}</ul></div>
+          <div><p className="label">{t('about.sim')}</p><ul className="list-disc space-y-0.5 pl-2 text-sm">{(['b1', 'b2', 'b3', 'b4', 'b5'] as const).map((k) => <li key={k}>{t(`about.sim.${k}` as Key)}</li>)}</ul></div>
+        </div>
+        <p className="mt-1.5 max-w-[720px] text-sm text-ink-2">{t('about.next')}</p>
+      </Section>
+
       <Section title={t('settings.privacy')}>
         <p className="flex max-w-[640px] gap-1 text-sm"><ShieldCheck size={20} className="mt-0.5 shrink-0" />{t('privacy.full')}</p>
       </Section>

@@ -1,6 +1,8 @@
 import type { Key } from './i18n.en'
+import { ltMore } from './i18n.more.lt'
 
 export const lt: Record<Key, string> = {
+  ...ltMore,
   'common.add': 'Pridėti', 'common.all': 'Visi', 'common.cancel': 'Atšaukti', 'common.clearFilters': 'Išvalyti filtrus', 'common.close': 'Uždaryti',
   'common.confirm': 'Patvirtinti', 'common.days': 'd.', 'common.remove': 'Šalinti', 'common.save': 'Išsaugoti', 'common.search': 'Paieška',
   'common.selectAll': 'Pažymėti visus', 'common.total': 'Iš viso',

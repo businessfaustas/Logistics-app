@@ -1,4 +1,6 @@
-export const en = {
+import { enMore } from './i18n.more.en'
+
+const base = {
   'common.add': 'Add', 'common.all': 'All', 'common.cancel': 'Cancel', 'common.clearFilters': 'Clear filters', 'common.close': 'Close',
   'common.confirm': 'Confirm', 'common.days': 'days', 'common.remove': 'Remove', 'common.save': 'Save', 'common.search': 'Search',
   'common.selectAll': 'Select all', 'common.total': 'Total',
@@ -141,4 +143,5 @@ export const en = {
   'proto.title': 'Prototype controls', 'proto.note': 'GPS and e-mail are simulated. Data stays in this browser.', 'proto.clock': 'Clock', 'proto.realTime': 'Real time', 'proto.phoneOffline': 'Driver phone has no signal',
   'proto.reset': 'Reset demo data', 'proto.resetConfirm': 'Replace all data with a fresh demo set?', 'proto.resetDone': 'Demo data reset.', 'proto.simGps': 'Prototype: GPS positions and sending are simulated.', 'proto.simulated': 'simulated',
 }
+export const en = { ...base, ...enMore }
 export type Key = keyof typeof en

@@ -20,6 +20,7 @@ export interface Client {
   contact: string
   country: string
   rules: Rules
+  contractRef?: string       // where the waiting-time terms are agreed, quoted on claims
 }
 
 export interface Site {
@@ -30,6 +31,8 @@ export interface Site {
   city: string
   lat: number
   lng: number
+  rules?: Partial<Rules>     // terms that differ from the client's default at this site
+  radiusM?: number           // geofence used to judge GPS evidence, default 250 m
 }
 
 export interface Truck { id: string; plate: string; model: string }
@@ -51,10 +54,18 @@ export interface Stamp {
 
 export interface Photo {
   id: string
-  kind: 'cmr' | 'cargo'
+  kind: 'cmr' | 'cargo' | 'doc'
   takenAt: number
   by: string
   dataUrl?: string          // absent for demo photos, drawn as a sample sheet
+  receivedAt: number | null
+}
+
+export interface Signature {
+  name: string               // who signed (receiver at the site)
+  at: number
+  by: string                 // person id of the driver who captured it
+  dataUrl?: string           // absent for demo signatures, drawn as a sample
   receivedAt: number | null
 }
 
@@ -85,6 +96,7 @@ export interface Stop {
   arrived: Stamp | null
   left: Stamp | null
   photos: Photo[]
+  signature?: Signature
   notes: Note[]
   delayReasons: string[]
   edits: Edit[]
@@ -108,7 +120,7 @@ export interface Claim {
   message: string
   amountCents?: number       // snapshot, set when sent
   billableMin?: number
-  reminders: { at: number; by: string; simulated: true }[]
+  reminders: { at: number; by: string; simulated: true; auto?: boolean; step?: number }[]
   history: ClaimEvent[]
 }
 
@@ -117,6 +129,9 @@ export interface Company {
 }
 
 export interface Template { subject: string; body: string; footer: string }
+
+/** Days relative to the due date: negative = before, positive = after. */
+export interface ReminderPolicy { enabled: boolean; mode: 'ask' | 'auto'; steps: number[] }
 
 export interface State {
   version: number
@@ -133,6 +148,7 @@ export interface State {
   stops: Stop[]
   claims: Claim[]
   template: Template
+  reminderPolicy: ReminderPolicy
 }
 
 export type CalcState = 'planned' | 'within_free' | 'billable' | 'review' | 'waived' | 'no_rate'
