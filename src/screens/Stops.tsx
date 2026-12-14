@@ -56,7 +56,7 @@ export function Stops() {
       </div>
       {list.length === 0 ? <Empty title={t('stops.empty')} action={<button className="btn" onClick={() => setQuery('/stops', {})}>{t('common.clearFilters')}</button>} /> : (
         <div className="card overflow-x-auto p-1">
-          <table className="ledger min-w-[960px]">
+          <table className="ledger stops-table min-w-[960px]">
             <thead><tr>{th('date', t('stops.date'))}{th('truck', t('field.truck'))}{th('client', t('field.client'))}{th('site', t('field.site'))}<th>{t('stops.times')}</th>{th('wait', t('stops.wait'), true)}{th('amount', t('claims.amount'), true)}{th('state', t('stops.calc'))}<th>{t('nav.claims')}</th><th>{t('ev.col')}</th></tr></thead>
             <tbody>
               {list.map(({ stop, calc, claim, client, site }) => (

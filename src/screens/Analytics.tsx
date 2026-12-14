@@ -4,13 +4,13 @@ import { Banknote, Clock, Download, HandCoins, Percent, Send } from 'lucide-reac
 import { useI18n } from '../lib/i18n'
 import { useNow, useStore } from '../lib/store'
 import { PageHeader, Section } from '../components/ui'
+import { LocationRanking } from '../components/LocationRanking'
 import { Rise, Stagger, AnimatedMoney, EASE } from '../components/motion'
 import { Link } from '../lib/router'
 import { analytics, avg, type Bucket, type Range } from '../lib/analytics'
 import { download, toCsv } from '../lib/csv'
 import { money, monthLabel } from '../lib/format'
-import { clientOf, siteOf } from '../lib/selectors'
-import { durHM } from '../lib/time'
+import { clientOf } from '../lib/selectors'
 
 const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)}%`)
 const hrs = (min: number) => `${(min / 60).toFixed(1)} h`
@@ -120,11 +120,9 @@ export function Analytics() {
           rows={a.byClient.map(([id, b]) => [<b key="n">{clientOf(state, id).name}</b>, hrs(b.waitMin), hrs(b.overMin), clientOf(state, id).rules.ratePerHour === null && !b.potential ? <span key="x" className="text-ink-3">{t('calc.noRate')}</span> : money(b.potential), money(b.claimed), <b key="r" className="text-green">{money(b.recovered)}</b>, <Rate key="p" b={b} />, avg(b.days) === null ? '—' : `${avg(b.days)} ${tp('day', avg(b.days) as number)}`])} />
       </Section>
 
-      <Section title={t('an.bySite')} sub={t('an.bySiteSub')}>
-        <Table head={[t('field.site'), t('sites.stops'), t('sites.avgWait'), t('an.overFree'), t('an.potential')]}
-          rows={a.bySite.slice(0, 6).map(([id, b]) => [<span key="s"><b>{siteOf(state, id).name}</b><br /><span className="text-xs text-ink-3">{clientOf(state, siteOf(state, id).clientId).name}</span></span>, b.n, durHM(Math.round(b.waitMin / Math.max(1, b.n))) + ' h', hrs(b.overMin), money(b.potential)])} />
-        <p className="mt-1 text-xs"><Link to="/sites" className="underline">{t('an.allSites')}</Link></p>
-      </Section>
+      <LocationRanking limit={8} range={range} />
+      <p className="mb-2 text-xs"><Link to="/sites" className="underline">{t('an.allSites')}</Link></p>
+
       <p className="mb-2 max-w-[820px] text-xs text-ink-3">{t('an.def')}</p>
     </div>
   )

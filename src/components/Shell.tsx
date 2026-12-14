@@ -8,6 +8,7 @@ import { useNow, useOnline, useStore } from '../lib/store'
 import { dateTime, durHM } from '../lib/time'
 import { LangSwitch } from './LangSwitch'
 import { person } from '../lib/selectors'
+import { canOpen, roleOf } from '../lib/access'
 import { Toasts } from './ui'
 import { dueReminders } from '../lib/reminders'
 
@@ -31,6 +32,8 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
   const user = person(state, state.currentUser)
   const now = useNow(60000)
   const dueN = dueReminders(state, now).length
+  const role = roleOf(state)
+  const nav = NAV.filter((n) => canOpen(role, n.to.split('/')[1] ?? ''))
 
   const link = (n: (typeof NAV)[number]) => {
     const on = n.match(path)
@@ -48,7 +51,7 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
       <header className="no-print sticky top-0 z-30 px-2 pt-2 sm:px-4">
         <div className="glass mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-2 py-1">
           <Brand />
-          <nav aria-label={t('nav.main')} className="hidden items-center gap-0.5 min-[1360px]:flex">{NAV.map(link)}</nav>
+          <nav aria-label={t('nav.main')} className="hidden items-center gap-0.5 min-[1360px]:flex">{nav.map(link)}</nav>
           <div className="flex items-center gap-1">
             <Link to="/driver" className="btn btn-sm hidden whitespace-nowrap sm:inline-flex"><Smartphone size={14} />{t('nav.driverApp')}</Link>
             <div className="hidden md:block"><LangSwitch /></div>
@@ -60,7 +63,7 @@ export function Shell({ path, children }: { path: string; children: React.ReactN
           {open && (
             <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
               className="glass mx-auto mt-1 max-w-[1600px] p-1 min-[1360px]:hidden">
-              <nav aria-label={t('nav.main')} className="flex flex-col">{NAV.map(link)}
+              <nav aria-label={t('nav.main')} className="flex flex-col">{nav.map(link)}
                 <Link to="/driver" onClick={() => setOpen(false)} className="flex min-h-[40px] items-center gap-1 rounded-full px-2 text-sm font-medium text-ink-2 hover:bg-mist"><Smartphone size={18} />{t('nav.driverApp')}</Link>
               </nav>
               <div className="space-y-1 p-1 md:hidden"><LangSwitch /></div>
@@ -108,6 +111,11 @@ function Proto() {
           <button className="btn btn-sm" onClick={() => dispatch({ t: 'clock', min: 60 })}>+1 h</button>
           <button className="btn btn-sm" disabled={!state.clockOffsetMin} onClick={() => dispatch({ t: 'clock', min: -state.clockOffsetMin })}>{t('proto.realTime')}</button>
         </div>
+        <label className="block"><span className="mb-0.5 block text-ink-3">{t('role.view')}</span>
+          <select className="input" value={state.currentUser} onChange={(e) => dispatch({ t: 'user', id: e.target.value })}>
+            {state.people.map((p) => <option key={p.id} value={p.id}>{p.name} · {t(`role.${p.role}` as Key)}</option>)}
+          </select></label>
+        <p className="text-ink-3">{t('role.note')}</p>
         <label className="flex min-h-[32px] items-center gap-1">
           <input type="checkbox" checked={state.phoneOffline} onChange={(e) => dispatch({ t: 'offline', on: e.target.checked })} />
           {t('proto.phoneOffline')}

@@ -36,7 +36,8 @@ export interface Site {
 }
 
 export interface Truck { id: string; plate: string; model: string }
-export interface Person { id: string; name: string; role: 'owner' | 'dispatcher' | 'driver'; phone?: string; truckId?: string; lang?: Lang }
+export type Role = 'owner' | 'dispatcher' | 'accountant' | 'driver'
+export interface Person { id: string; name: string; role: Role; phone?: string; truckId?: string; lang?: Lang }
 
 /** One recorded moment: arrival or departure. */
 export interface Stamp {
@@ -103,7 +104,7 @@ export interface Stop {
   review?: ReviewDecision
 }
 
-export interface ClaimEvent { at: number; by: string; text: string }
+export interface ClaimEvent { at: number; by: string; text: string; note?: string }
 
 export interface Claim {
   id: string
@@ -149,6 +150,10 @@ export interface State {
   claims: Claim[]
   template: Template
   reminderPolicy: ReminderPolicy
+  /** Days after departure after which an unclaimed stop is treated as missed. An assumption to check per contract and country. */
+  claimWindowDays: number
+  /** Prepare claim drafts automatically for completed billable stops. */
+  autoDraft: boolean
 }
 
 export type CalcState = 'planned' | 'within_free' | 'billable' | 'review' | 'waived' | 'no_rate'

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Printer, Send, Bell, Check, AlertTriangle, Ban } from 'lucide-react'
+import { ArrowLeft, Printer, Send, Bell, Check, AlertTriangle, Ban, Download, MessageSquareReply } from 'lucide-react'
+import { evidencePackage } from '../lib/package'
+import { download } from '../lib/csv'
 import { useI18n, type Key } from '../lib/i18n'
 import { useStore, renderMessage, useNow } from '../lib/store'
 import { Link } from '../lib/router'
@@ -18,7 +20,8 @@ export function ClaimPreview({ id }: { id: string }) {
   const now = useNow(30000)
   const claim = state.claims.find((c) => c.id === id)
   const [msg, setMsg] = useState('')
-  const [dlg, setDlg] = useState<null | 'send' | 'remind' | 'paid' | 'dispute' | 'writeoff'>(null)
+  const [dlg, setDlg] = useState<null | 'send' | 'remind' | 'paid' | 'dispute' | 'writeoff' | 'reply'>(null)
+  const [reply, setReply] = useState('')
   const [reason, setReason] = useState('')
   const [err, setErr] = useState('')
   const rendered = claim ? renderMessage(state, claim, now) : null
@@ -38,9 +41,18 @@ export function ClaimPreview({ id }: { id: string }) {
   const draft = claim.status === 'draft'
   const sendable = draft && calc.state === 'billable' && cents > 0
   const axis = axisFor([stop.slot, stop.arrived?.at ?? stop.slot, calc.end ?? stop.slot, calc.clockStart ? calc.clockStart + (calc.freeMin + calc.billableMin) * MIN : stop.slot])
-  const who = (pid: string) => (pid === 'system' ? t('rem.auto') : person(state, pid)?.name ?? pid)
+  const who = (pid: string) => (pid === 'system' ? t('rem.auto') : pid === 'client' ? t('claim.byClient') : person(state, pid)?.name ?? pid)
   const edits = stop.edits
 
+  const openReply = () => {
+    const evs = ev.items.filter((i) => i.ok).map((i) => t(`ev.item.${i.key}` as Key)).join('; ') || '—'
+    setReply(t('assist.body', {
+      contact: client.contact, no: claim.no, amount: money(cents), reason: claim.reason ?? '—', free: String(r.freeMin / 60), rate: r.ratePerHour === null ? '—' : euro(r.ratePerHour) + '/h', step: String(r.stepMin),
+      basis: client.contractRef ?? t('doc.basis'), slot: hhmm(stop.slot), arrived: stop.arrived ? `${isoDate(stop.arrived.at)} ${hhmm(stop.arrived.at)}` : '—', left: stop.left ? hhmm(stop.left.at) : '—', cmr: stop.cmrNo,
+      wait: durHM(calc.waitMin) + ' h', billable: durHM(calc.billableMin) + ' h', evidence: evs, company: state.company.name,
+    }))
+    setDlg('reply')
+  }
   const close = () => { setDlg(null); setReason(''); setErr('') }
   const needReason = () => { if (reason.trim().length < 8) { setErr(t('edit.errReason')); return false } return true }
 
@@ -156,6 +168,9 @@ export function ClaimPreview({ id }: { id: string }) {
             {draft && <button className="btn btn-primary" disabled={!sendable} onClick={() => setDlg('send')}><Send size={16} />{t('claim.send')}</button>}
             <button className="btn" onClick={() => window.print()}><Printer size={16} />{t('claim.exportPdf')}</button>
             <p className="text-xs text-ink-3">{t('claim.pdfHint')}</p>
+            <button className="btn" onClick={() => download(`${claim.no}-evidence.json`, JSON.stringify(evidencePackage(state, claim, now), null, 2), 'application/json')}><Download size={16} />{t('pkg.download')}</button>
+            <p className="text-xs text-ink-3">{t('pkg.hint')}</p>
+            {claim.status === 'disputed' && <button className="btn btn-primary" onClick={openReply}><MessageSquareReply size={16} />{t('assist.draft')}</button>}
             {(claim.status === 'sent' || claim.status === 'disputed') && (
               <>
                 <button className="btn" onClick={() => setDlg('remind')}><Bell size={16} />{t('claims.remind')}</button>
@@ -168,7 +183,11 @@ export function ClaimPreview({ id }: { id: string }) {
           {claim.reason && <div className="border border-red p-1.5 text-sm"><b className="text-red">{t(`status.${claim.status}` as Key)}</b>: {claim.reason}</div>}
           <section>
             <h2 className="mb-0.5 border-b border-rule pb-0.5 text-md">{t('claim.history')}</h2>
-            <ul className="text-sm">{claim.history.map((h, i) => <li key={i} className="flex justify-between gap-1 border-b border-rule py-0.5"><span>{t(`claim.ev.${h.text}` as Key)}</span><span className="text-ink-3">{dateTime(h.at)} · {who(h.by)}</span></li>)}</ul>
+            <ol className="relative ml-1 border-l border-rule-strong text-sm">{claim.history.map((h, i) => <li key={i} className="relative pb-1.5 pl-2"><i className="absolute -left-[5px] top-[7px] h-[9px] w-[9px] rounded-full border-2 border-paper bg-accent" /><p className="font-medium">{t(`claim.ev.${h.text}` as Key)}</p><p className="text-xs text-ink-3">{dateTime(h.at)} · {who(h.by)}</p></li>)}</ol>
+            {(claim.status === 'sent' || claim.status === 'disputed') && (
+              <div className="mt-1"><p className="mb-0.5 text-xs font-medium text-ink-3">{t('claim.logEvent')}</p>
+                <div className="flex flex-wrap gap-0.5">{(['received', 'evidence', 'approved'] as const).map((e) => <button key={e} className="btn btn-sm" onClick={() => { dispatch({ t: 'claim_event', id: claim.id, ev: e }); toast(t(`claim.ev.${e}` as Key)) }}>{t(`claim.evLog.${e}` as Key)}</button>)}</div></div>
+            )}
             {claim.reminders.length > 0 && <p className="mt-0.5 text-xs text-ink-3">{t('claim.remindersSent', { n: claim.reminders.length })} · {t('proto.simulated')}</p>}
           </section>
         </aside>
@@ -187,6 +206,14 @@ export function ClaimPreview({ id }: { id: string }) {
           <p className="mb-0.5 text-sm font-medium">{rendered.subject}</p>
           <pre className="max-h-[200px] overflow-auto whitespace-pre-wrap border border-rule bg-mist p-1 font-sans text-sm">{msg}</pre>
           <p className="mt-1.5 border border-ink-3 p-1 text-sm">{t('claim.sendSim')}</p>
+        </Dialog>
+      )}
+      {dlg === 'reply' && (
+        <Dialog title={t('assist.title')} onClose={close} wide
+          footer={<><button className="btn" onClick={close}>{t('common.cancel')}</button><button className="btn btn-primary" onClick={() => { dispatch({ t: 'claim_event', id: claim.id, ev: 'reply', note: reply }); toast(t('assist.sent')); close() }}><Send size={16} />{t('assist.send')}</button></>}>
+          <p className="mb-1 border border-ink-3 p-1 text-sm">{t('assist.note')}</p>
+          <label className="sr-only" htmlFor="rep">{t('assist.title')}</label>
+          <textarea id="rep" className="input font-sans" rows={14} value={reply} onChange={(e) => setReply(e.target.value)} />
         </Dialog>
       )}
       {dlg === 'remind' && (

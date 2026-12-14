@@ -103,3 +103,9 @@
   main { padding: 0 !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Tablets and small laptops: drop the client column from the stops table (it is in the stop detail) so the rest fits. */
+@media (max-width: 1279px) {
+  .stops-table { min-width: 780px; }
+  .stops-table th:nth-child(3), .stops-table td:nth-child(3) { display: none; }
+}

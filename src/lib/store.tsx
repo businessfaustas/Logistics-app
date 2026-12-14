@@ -8,7 +8,7 @@ import { durHM } from './time'
 import { money } from './format'
 import type { Claim, Client, Company, Lang, Photo, ReminderPolicy, Rules, Site, State, Stamp, Stop, Template, Truck, Person } from './types'
 
-const KEY = 'logisto.v5'
+const KEY = 'logisto.v6'
 
 export type Action =
   | { t: 'lang'; lang: Lang }
@@ -24,7 +24,10 @@ export type Action =
   | { t: 'sync' }
   | { t: 'edit'; stopId: string; field: 'arrived' | 'left' | 'slot'; to: number; reason: string }
   | { t: 'review'; stopId: string; action: 'bill' | 'waive'; reason: string }
-  | { t: 'claim_create'; stopIds: string[] }
+  | { t: 'claim_create'; stopIds: string[]; auto?: boolean }
+  | { t: 'claim_event'; id: string; ev: 'received' | 'evidence' | 'approved' | 'reply'; note?: string }
+  | { t: 'settings'; patch: Partial<Pick<State, 'claimWindowDays' | 'autoDraft'>> }
+  | { t: 'user'; id: string }
   | { t: 'claim_msg'; id: string; message: string }
   | { t: 'claim_send'; ids: string[]; message?: string }
   | { t: 'claim_paid'; id: string; cents: number }
@@ -53,7 +56,7 @@ function stampFor(s: State, by: string, a: { lat?: number; lng?: number; acc?: n
   const at = nowOf(s)
   return {
     at, by, source: 'driver-app', device: 'Driver app · this browser', lat: a.lat, lng: a.lng, accuracyM: a.acc,
-    recordedAt: at, receivedAt: s.phoneOffline ? null : at + 1500, simulatedGps: a.sim !== false,
+    recordedAt: at, receivedAt: (s.phoneOffline || !navigator.onLine) ? null : at + 1500, simulatedGps: a.sim !== false,
   }
 }
 
@@ -86,7 +89,7 @@ function reducer(s: State, a: Action): State {
     case 'reset': return a.state
     case 'arrive': return mapStop(a.stopId, (x) => (x.arrived ? x : { ...x, arrived: stampFor(s, x.driverId, a) }))
     case 'leave': return mapStop(a.stopId, (x) => (x.left || !x.arrived ? x : { ...x, left: stampFor(s, x.driverId, a) }))
-    case 'photo': return mapStop(a.stopId, (x) => ({ ...x, photos: [...x.photos, { id: uid('ph'), kind: a.kind, takenAt: now, by: x.driverId, dataUrl: a.dataUrl, receivedAt: s.phoneOffline ? null : now + 1500 }] }))
+    case 'photo': return mapStop(a.stopId, (x) => ({ ...x, photos: [...x.photos, { id: uid('ph'), kind: a.kind, takenAt: now, by: x.driverId, dataUrl: a.dataUrl, receivedAt: (s.phoneOffline || !navigator.onLine) ? null : now + 1500 }] }))
     case 'delay': return mapStop(a.stopId, (x) => ({ ...x, delayReasons: a.reasons }))
     case 'note': return mapStop(a.stopId, (x) => ({ ...x, notes: [...x.notes, { id: uid('n'), at: now, by: a.by, text: a.text }] }))
     case 'sync':
@@ -116,10 +119,13 @@ function reducer(s: State, a: Action): State {
         if (claims.some((c) => c.stopId === id)) continue
         const st = stopOf(s, id)
         const next = claims.reduce((m, c) => Math.max(m, Number(c.no.split('-')[2]) || 0), 0) + 1
-        claims = [...claims, { id: uid('cl'), no: `LG-${y}-${String(next).padStart(4, '0')}`, stopId: id, clientId: st.clientId, status: 'draft', createdAt: now, message: '', reminders: [], history: [{ at: now, by: s.currentUser, text: 'created' }] }]
+        claims = [...claims, { id: uid('cl'), no: `LG-${y}-${String(next).padStart(4, '0')}`, stopId: id, clientId: st.clientId, status: 'draft', createdAt: now, message: '', reminders: [], history: [{ at: now, by: a.auto ? 'system' : s.currentUser, text: 'created' }] }]
       }
       return { ...s, claims }
     }
+    case 'claim_event': return mapClaim(a.id, (c) => ({ ...c, history: [...c.history, { at: now, by: s.currentUser, text: a.ev, ...(a.note ? { note: a.note } : {}) }], ...(a.ev === 'approved' && c.status === 'disputed' ? { status: 'sent' as const, reason: undefined } : {}) }))
+    case 'settings': return { ...s, ...a.patch }
+    case 'user': { const p = s.people.find((x) => x.id === a.id); return p ? { ...s, currentUser: a.id, driverId: p.role === 'driver' ? a.id : s.driverId } : s }
     case 'claim_msg': return mapClaim(a.id, (c) => ({ ...c, message: a.message }))
     case 'claim_send': {
       let next = s
@@ -147,7 +153,7 @@ function reducer(s: State, a: Action): State {
     case 'truck_update': return { ...s, trucks: s.trucks.map((t) => (t.id === a.id ? { ...t, ...a.patch } : t)) }
     case 'truck_remove': return s.stops.some((x) => x.truckId === a.id) ? s : { ...s, trucks: s.trucks.filter((t) => t.id !== a.id) }
     case 'person_add': return { ...s, people: [...s.people, a.person] }
-    case 'signature': return mapStop(a.stopId, (x) => ({ ...x, signature: { name: a.name, at: now, by: x.driverId, dataUrl: a.dataUrl, receivedAt: s.phoneOffline ? null : now + 1500 } }))
+    case 'signature': return mapStop(a.stopId, (x) => ({ ...x, signature: { name: a.name, at: now, by: x.driverId, dataUrl: a.dataUrl, receivedAt: (s.phoneOffline || !navigator.onLine) ? null : now + 1500 } }))
     case 'site_rules': return { ...s, sites: s.sites.map((x) => (x.id === a.id ? { ...x, rules: a.rules && Object.keys(a.rules).length ? a.rules : undefined } : x)) }
     case 'site_patch': return { ...s, sites: s.sites.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) }
     case 'policy': return { ...s, reminderPolicy: { ...s.reminderPolicy, ...a.patch } }
@@ -202,6 +208,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ref = useRef(state)
   ref.current = state
   setLocale(state.lang)
+
+  // Real connectivity: when the browser regains signal, send whatever the phone kept.
+  useEffect(() => {
+    const back = () => { if (!ref.current.phoneOffline) dispatch({ t: 'sync' }) }
+    window.addEventListener('online', back)
+    return () => window.removeEventListener('online', back)
+  }, [])
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)); setStorageFull(false) } catch { setStorageFull(true) }

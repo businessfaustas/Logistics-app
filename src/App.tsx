@@ -1,11 +1,13 @@
 import { Component, useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './lib/store'
-import { useHash } from './lib/router'
 import { Shell } from './components/Shell'
 import { Analytics } from './screens/Analytics'
 import { Reminders } from './screens/Reminders'
 import { dueReminders } from './lib/reminders'
+import { readyToClaim, rows } from './lib/selectors'
 import { useNow } from './lib/store'
+import { canOpen, firstPage, roleOf } from './lib/access'
+import { go, Link, useHash } from './lib/router'
 import { AnimatePresence } from 'framer-motion'
 import { MotionRoot, Page } from './components/motion'
 import { ErrorPanel, Skeleton } from './components/ui'
@@ -13,6 +15,7 @@ import { useI18n } from './lib/i18n'
 import { Overview } from './screens/Overview'
 import { Board } from './screens/Board'
 import { Stops } from './screens/Stops'
+import { TruckDetail } from './screens/TruckDetail'
 import { StopDetail } from './screens/StopDetail'
 import { Claims } from './screens/Claims'
 import { ClaimPreview } from './screens/ClaimPreview'
@@ -50,15 +53,26 @@ function Routes() {
     const n = dueReminders(state, now).length
     if (n > 0) { dispatch({ t: 'reminders_run', auto: true }); toast(t('toast.remindAuto', { n })) }
   }, [now, state.reminderPolicy, state.claims, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Prepare drafts for completed billable stops (never sent without approval).
+  useEffect(() => {
+    if (!ready || !state.autoDraft) return
+    const ids = readyToClaim(rows(state, now)).map((x) => x.stop.id)
+    if (ids.length) { dispatch({ t: 'claim_create', stopIds: ids, auto: true }); toast(t('toast.autoDrafts', { n: ids.length })) }
+  }, [now, state.stops, state.autoDraft, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const i = setTimeout(() => setReady(true), 350); return () => clearTimeout(i) }, [])
 
-  if (path.startsWith('/driver')) return <Driver />
+  const role = roleOf(state)
   const seg = path.split('?')[0].split('/').filter(Boolean)
+  const isDriverPath = path.startsWith('/driver')
+  useEffect(() => { if (role === 'driver' && !isDriverPath) go('/driver') }, [role, isDriverPath])
+  if (isDriverPath) return <Driver />
   let body: React.ReactNode
-  if (!ready) body = <Skeleton />
+  if (!canOpen(role, seg[0] ?? '')) body = <ErrorPanel title={t('role.denied')} action={<Link to={firstPage(role)} className="btn">{t('role.back')}</Link>} />
+  else if (!ready) body = <Skeleton />
   else if (seg.length === 0) body = <Overview />
   else if (seg[0] === 'board') body = <Board />
   else if (seg[0] === 'stops') body = seg[1] ? <StopDetail id={seg[1]} /> : <Stops />
+  else if (seg[0] === 'trucks' && seg[1]) body = <TruckDetail id={seg[1]} />
   else if (seg[0] === 'claims') body = seg[1] ? <ClaimPreview id={seg[1]} /> : <Claims />
   else if (seg[0] === 'analytics') body = <Analytics />
   else if (seg[0] === 'reminders') body = <Reminders />

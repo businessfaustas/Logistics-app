@@ -66,7 +66,7 @@ export function Board() {
                 <TruckArt truckId={s.truckId} className="mb-1" height={150} cols={6} rows={2} pct={over ? 1 : pct} tone={toneOf(c.state)}
                   label={over ? `+${durHM(c.billableRawMin)}` : `${Math.round(pct * 100)}%`} sub={over ? t('board.overShort') : t('board.freeUsed')} />
                 <div className="flex items-baseline justify-between gap-1">
-                  <Link to={`/stops/${s.id}`} className="font-cond text-xl font-semibold hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
+                  <Link to={`/trucks/${s.truckId}`} className="font-cond text-xl font-semibold hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
                   <span className="truncate text-sm text-ink-3">{person(state, s.driverId)?.name}</span>
                 </div>
                 <p className="truncate text-sm">{site.name}</p>
@@ -91,7 +91,7 @@ export function Board() {
               return (
                 <Rise as="li" key={s.id} layout className="border-b border-rule px-2 py-1.5 last:border-b-0 md:grid md:grid-cols-[240px_1fr_176px] md:items-center md:gap-2">
                   <div className="min-w-0">
-                    <Link to={`/stops/${s.id}`} className="font-cond text-md font-semibold underline-offset-2 hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
+                    <Link to={`/trucks/${s.truckId}`} className="font-cond text-md font-semibold underline-offset-2 hover:underline">{truckOf(state, s.truckId)?.plate}</Link>
                     <span className="ml-1 text-xs text-ink-3">{person(state, s.driverId)?.name}</span>
                     <p className="truncate text-sm">{site.name}</p>
                     <p className="truncate text-xs text-ink-3">{client.name}</p>
@@ -118,7 +118,7 @@ export function Board() {
               const dt = s.slot - now
               return (
                 <tr key={s.id}>
-                  <td className="font-semibold"><Link to={`/stops/${s.id}`} className="hover:underline">{truckOf(state, s.truckId)?.plate}</Link></td>
+                  <td className="font-semibold"><Link to={`/trucks/${s.truckId}`} className="hover:underline">{truckOf(state, s.truckId)?.plate}</Link></td>
                   <td>{siteOf(state, s.siteId).name}</td><td>{clientOf(state, s.clientId).name}</td>
                   <td>{hhmm(s.slot)}</td>
                   <td className="text-ink-3">{dt > 0 ? t('board.in', { time: durHM(Math.ceil(dt / MIN)) }) : t('board.overdueArrival', { time: durHM(Math.floor(-dt / MIN)) })}</td>

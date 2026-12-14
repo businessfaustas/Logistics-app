@@ -4,7 +4,7 @@ import { mergeRules } from './presets'
 import { DAY, HOUR, MIN, startOfDay, vilnius, weekday, parts } from './time'
 import type { Claim, Client, Company, Person, Photo, Site, Stamp, State, Stop, Template, Truck } from './types'
 
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 function rng(seed: number) {
   return () => {
@@ -29,6 +29,7 @@ export const company: Company = {
 export const people: Person[] = [
   { id: 'u1', name: 'Rasa Mikalauskienė', role: 'owner' },
   { id: 'u2', name: 'Gediminas Rimkus', role: 'dispatcher' },
+  { id: 'u3', name: 'Ieva Vaitkutė', role: 'accountant' },
   { id: 'd1', name: 'Jonas Petrauskas', role: 'driver', phone: '+370 600 00001', truckId: 't1', lang: 'lt' },
   { id: 'd2', name: 'Tomas Kazlauskas', role: 'driver', phone: '+370 600 00002', truckId: 't2', lang: 'lt' },
   { id: 'd3', name: 'Andrius Stankevičius', role: 'driver', phone: '+370 600 00003', truckId: 't3', lang: 'lt' },
@@ -212,9 +213,11 @@ export function buildState(now: number): State {
   const n = eligible.length
   let seq = 0
   let disputedC2 = false
+  const MISSED = new Set([3, 5, 8, 9])
   let firstC4 = true, secondC4 = true
   eligible.forEach((s, k) => {
     if (k >= n - 4) return // waiting to be claimed
+    if (MISSED.has(k)) return // never claimed in time: shows what forgotten claims cost
     const c = calcStop(s, ruleOf(s), now)
     const rules = ruleOf(s)
     const created = s.left!.at + 3 * HOUR
@@ -229,6 +232,7 @@ export function buildState(now: number): State {
     claim.billableMin = c.billableMin
     claim.status = 'sent'
     claim.history.push({ at: sentAt, by: 'u2', text: 'sent' })
+    if (sentAt + DAY < now) claim.history.push({ at: sentAt + DAY + 3 * HOUR, by: 'client', text: 'received' })
     const dispute = (reason: string, daysAfter: number) => {
       claim.status = 'disputed'; claim.reason = reason
       claim.history.push({ at: sentAt + daysAfter * DAY, by: 'u2', text: 'disputed' })
@@ -244,6 +248,7 @@ export function buildState(now: number): State {
       const paidAt = sentAt + (rules.paymentDays + (payDelay[s.clientId] ?? 0)) * DAY
       if (paidAt <= now) {
         claim.status = 'paid'; claim.paidAt = paidAt; claim.paidCents = c.cents
+        claim.history.push({ at: paidAt - 2 * DAY, by: 'client', text: 'approved' })
         claim.history.push({ at: paidAt, by: 'u1', text: 'paid' })
       } else if (claim.dueAt < now && (k % 2 === 0)) {
         claim.reminders.push({ at: claim.dueAt + 3 * DAY, by: 'u2', simulated: true })
@@ -257,7 +262,7 @@ export function buildState(now: number): State {
 
   return {
     version: SCHEMA_VERSION, lang: 'en', clockOffsetMin: 0, phoneOffline: false, currentUser: 'u2', driverId: 'd4',
-    company, people, trucks, clients, sites, stops, claims, template, reminderPolicy: DEFAULT_POLICY,
+    company, people, trucks, clients, sites, stops, claims, template, reminderPolicy: DEFAULT_POLICY, claimWindowDays: 45, autoDraft: true,
   }
 }
 

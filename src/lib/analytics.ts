@@ -1,5 +1,6 @@
 import { DAY, monthKey } from './time'
 import { rows } from './selectors'
+import { rates } from './finance'
 import type { State } from './types'
 
 export type Range = '30' | '90' | 'all'
@@ -17,6 +18,7 @@ export interface Analytics {
   bySite: [string, Bucket][]
   rate: number | null        // recovered / claimed
   capture: number | null     // claimed / potential
+  ofRecoverable: number | null // recovered / potential
 }
 
 /**
@@ -61,8 +63,7 @@ export function analytics(s: State, now: number, range: Range): Analytics {
     byMonth: [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
     byClient: sorted(c, (e) => e[1].potential),
     bySite: sorted(si, (e) => e[1].overMin),
-    rate: total.claimed > 0 ? total.recovered / total.claimed : null,
-    capture: total.potential > 0 ? total.claimed / total.potential : null,
+    ...rates(total),
   }
 }
 

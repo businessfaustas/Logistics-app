@@ -29,7 +29,7 @@ export function RecoveryStrip() {
         {cell(t('an.potential'), <AnimatedMoney cents={T.potential} />, t('an.unclaimedShort', { amount: money(a.unclaimed) }), 'text-amber-ink')}
         {cell(t('an.claimed'), <AnimatedMoney cents={T.claimed} />, a.capture === null ? '—' : t('an.claimedSub', { pct: `${(a.capture * 100).toFixed(0)}%` }))}
         {cell(t('an.recovered'), <AnimatedMoney cents={T.recovered} />, t('an.recoveredSub', { open: money(T.open) }), 'text-green')}
-        {cell(t('an.rate'), rate === null ? '—' : `${(rate * 100).toFixed(1)}%`, t('an.rateSub'))}
+        {cell(`${t('an.rate')} (${t('an.rateSub')})`, rate === null ? '—' : `${(rate * 100).toFixed(1)}%`, a.ofRecoverable === null ? t('an.rateSub') : t('an.ofRecoverable', { pct: `${(a.ofRecoverable * 100).toFixed(0)}%` }))}
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-mist" role="img" aria-label={t('rec.bar', { pct: rate === null ? 0 : Math.round(rate * 100) })}>
         <motion.div className="h-full rounded-full bg-green" initial={{ width: 0 }} animate={{ width: `${(rate ?? 0) * 100}%` }} transition={{ duration: 0.4, ease: EASE }} />

@@ -163,7 +163,7 @@ export function Driver() {
               {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
             <button className="btn" onClick={() => dispatch({ t: 'clock', min: 30 })}>+30 min</button>
-            <Link to="/" className="btn"><ArrowLeft size={16} />{t('nav.dispatcher')}</Link>
+            <Link to="/" className="btn" onClick={() => { const boss = state.people.find((p) => p.role !== 'driver'); if (boss && state.people.find((p) => p.id === state.currentUser)?.role === 'driver') dispatch({ t: 'user', id: boss.id }) }}><ArrowLeft size={16} />{t('nav.dispatcher')}</Link>
           </div>
         </footer>
       </div>

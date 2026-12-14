@@ -21,6 +21,13 @@ export function SettingsScreen() {
   return (
     <div>
       <PageHeader title={t('nav.settings')} />
+      <Section title={t('set.auto')}>
+        <label className="flex min-h-[40px] items-center gap-1"><input type="checkbox" checked={state.autoDraft} onChange={(e) => dispatch({ t: 'settings', patch: { autoDraft: e.target.checked } })} />{t('set.auto')}</label>
+        <p className="mb-1.5 text-xs text-ink-3">{t('set.autoHint')}</p>
+        <label className="label" htmlFor="win">{t('set.window')}</label>
+        <input id="win" type="number" min={7} max={365} className="input w-12" value={state.claimWindowDays} onChange={(e) => dispatch({ t: 'settings', patch: { claimWindowDays: Math.max(7, Math.min(365, Number(e.target.value) || 60)) } })} />
+        <p className="mt-0.5 text-xs text-ink-3">{t('set.windowHint')}</p>
+      </Section>
       <Section title={t('settings.company')}>
         <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {field('name', t('settings.coName'))}{field('address', t('settings.coAddress'))}{field('vatId', t('doc.vat'))}{field('regNo', t('doc.regNo'))}
@@ -41,7 +48,7 @@ export function SettingsScreen() {
         </table></div>
         <form className="mt-1 flex flex-wrap items-end gap-1" onSubmit={(e) => { e.preventDefault(); if (!pn.trim()) return; dispatch({ t: 'person_add', person: { id: `u${Date.now()}`, name: pn.trim(), role: pr, lang: state.lang } }); setPn(''); toast(t('settings.added')) }}>
           <div className="w-full sm:w-35"><label className="label" htmlFor="pn">{t('settings.name')}</label><input id="pn" className="input" value={pn} onChange={(e) => setPn(e.target.value)} /></div>
-          <div><label className="label" htmlFor="pr">{t('settings.role')}</label><select id="pr" className="input" value={pr} onChange={(e) => setPr(e.target.value as Person['role'])}>{(['driver', 'dispatcher', 'owner'] as const).map((r) => <option key={r} value={r}>{t(`role.${r}` as Key)}</option>)}</select></div>
+          <div><label className="label" htmlFor="pr">{t('settings.role')}</label><select id="pr" className="input" value={pr} onChange={(e) => setPr(e.target.value as Person['role'])}>{(['driver', 'dispatcher', 'accountant', 'owner'] as const).map((r) => <option key={r} value={r}>{t(`role.${r}` as Key)}</option>)}</select></div>
           <button className="btn" type="submit" disabled={!pn.trim()}>{t('common.add')}</button>
         </form>
       </Section>

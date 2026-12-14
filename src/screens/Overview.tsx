@@ -6,6 +6,8 @@ import { TruckArt, toneOf } from '../components/TruckArt'
 import { Rise, Stagger } from '../components/motion'
 import { StatCard } from '../components/StatCard'
 import { RecoveryStrip } from '../components/RecoveryStrip'
+import { MoneyCards } from '../components/MoneyCards'
+import { LocationRanking } from '../components/LocationRanking'
 import { AlertTriangle, Clock, Truck, Wallet } from 'lucide-react'
 import { claimCents, clientOf, isOpen, overdueDays, person, readyToClaim, rows, siteOf, truckOf, unsynced } from '../lib/selectors'
 import { MIN, durHM, hhmm, monthKey } from '../lib/time'
@@ -76,7 +78,7 @@ export function Overview() {
                   label={hero.over ? `+${durHM(hero.calc.billableRawMin)}` : `${Math.round(hero.pct * 100)}%`} sub={hero.over ? t('board.overShort') : t('board.freeUsed')} />
                 <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
                   <CalcTag calc={hero.calc} />
-                  <Link to={`/stops/${hero.stop.id}`} className="chip font-semibold text-ink hover:bg-mist">{truckOf(state, hero.stop.truckId)?.plate}</Link>
+                  <Link to={`/trucks/${hero.stop.truckId}`} className="chip font-semibold text-ink hover:bg-mist">{truckOf(state, hero.stop.truckId)?.plate}</Link>
                   <span className="chip">{person(state, hero.stop.driverId)?.name}</span>
                   <span className="chip">{siteOf(state, hero.stop.siteId).name}</span>
                   <span className="chip">{clientOf(state, hero.stop.clientId).name}</span>
@@ -105,6 +107,7 @@ export function Overview() {
         </aside>
       </section>
 
+      <MoneyCards />
       <RecoveryStrip />
 
       <Stagger className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -113,6 +116,8 @@ export function Overview() {
         <Rise><StatCard icon={<Truck size={18} />} label={t('ov.stat.running')} cents={running.reduce((a, x) => a + x.calc.cents, 0)} sub={t('ov.stat.trucks', { n: running.length })} tone={running.length ? 'amber' : 'ink'} to="/board" /></Rise>
         <Rise><StatCard icon={<AlertTriangle size={18} />} label={t('ov.stat.disputed')} cents={disputed.reduce((a, c) => a + claimCents(state, c, now), 0)} sub={t('ov.stat.claims', { n: disputed.length })} tone={disputed.length ? 'red' : 'ink'} to="/claims?status=disputed" /></Rise>
       </Stagger>
+
+      <LocationRanking limit={3} compact />
 
       <Section title={t('ov.months')} sub={t('ov.monthsSub')}>
         {keys.length === 0 ? <p className="text-sm text-ink-3">{t('ov.noClaims')}</p> : (
